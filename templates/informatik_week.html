@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ c.name }} · Week {{ wk.week }}</title>
+  <link rel="stylesheet" href="{{ asset('/static/style.css') }}">
+  <script src="{{ asset('/static/htmx.min.js') }}"></script>
+  <style>.codeblock{background:var(--bg);border:1px solid var(--surface);border-radius:8px;padding:8px 8px;
+    overflow-x:auto;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;line-height:16px;margin:8px 0}</style>
+</head>
+<body>
+  <header class="topbar">
+    <h1><a href="/informatik/{{ c.id }}" style="color:inherit;text-decoration:none">←</a> &nbsp; Week {{ wk.week }} — {{ wk.title }}</h1>
+    <span class="today">{{ today }}</span>
+  </header>
+  <main>
+    <p class="subtitle" style="margin:8px 8px 16px">
+      Read this week's slides first (<code>{{ c.slide_pattern.replace('{n}', wk.week|string) }}</code>), then solve.
+      {{ wk.exercises|rejectattr('optional')|list|length }} exercises{% if wk.xp_total %} · {{ wk.xp_total }} XP{% endif %} · graded locally · retry freely.
+    </p>
+    <details class="problem ungraded" style="margin-bottom:16px">
+      <summary style="cursor:pointer;font-weight:600">C++ sandbox — compile &amp; run anything</summary>
+      <textarea id="sbx-code" name="code" class="codeblock" rows="10" autocomplete="off" spellcheck="false"
+                style="width:100%;resize:vertical;color:inherit;margin-top:8px">#include &lt;iostream&gt;
+
+int main() {
+    int x;
+    std::cin &gt;&gt; x;
+    std::cout &lt;&lt; x * 2 &lt;&lt; "\n";
+}
+</textarea>
+      <div style="margin-top:8px">
+        <button class="btn got" onclick="irun('sbx-code','term-sbx')">▶ Run</button>
+      </div>
+      <div class="cterm" id="term-sbx" style="display:none">
+        <pre class="codeblock" style="max-height:260px;overflow:auto;margin-bottom:0"><span class="termout"></span></pre>
+        <input type="text" class="termin codeblock" autocomplete="off" spellcheck="false"
+               placeholder="stdin — type here, Enter sends the line"
+               style="width:100%;margin-top:0;border-top:none;color:inherit">
+      </div>
+    </details>
+    {% for e in wk.exercises %}
+      {% set g = e if e.verdict else none %}
+      {% include "_info_problem.html" %}
+    {% endfor %}
+    {% if not wk.exercises %}<p class="foot">No exercises built for this week yet.</p>{% endif %}
+  </main>
+  <footer>Phase 1 · served locally over Tailscale</footer>
+  <script>
+  // Interactive run: compile on the server, stream program I/O over a websocket.
+  // The program runs on a pty — prompts appear live, Enter sends a stdin line.
+  function irun(codeId, termId) {
+    const term = document.getElementById(termId);
+    const out = term.querySelector('.termout');
+    const inp = term.querySelector('.termin');
+    const pre = out.parentElement;
+    term.style.display = 'block';
+    out.textContent = '· compiling…\n';
+    if (term._ws) {
+      // detach the old session's handlers first — its async onclose would
+      // otherwise fire after this new session starts and disable the input
+      const old = term._ws;
+      old.onmessage = old.onclose = old.onerror = null;
+      try { old.close(); } catch (e) {}
+    }
+    const ws = new WebSocket((location.protocol === 'https:' ? 'wss' : 'ws')
+                             + '://' + location.host + '/informatik/ws-run');
+    term._ws = ws;
+    let started = false;
+    ws.onopen = () => ws.send(JSON.stringify({code: document.getElementById(codeId).value}));
+    ws.onmessage = ev => {
+      const m = JSON.parse(ev.data);
+      if (!started) { out.textContent = ''; started = true; }
+      if (m.type === 'out' || m.type === 'error') out.textContent += m.data;
+      else if (m.type === 'exit') {
+        out.textContent += '\n— exited (code ' + m.code + ') —';
+        inp.disabled = true;
+      }
+      pre.scrollTop = pre.scrollHeight;
+    };
+    ws.onclose = () => { inp.disabled = true; };
+    ws.onerror = () => { out.textContent += '\n— connection failed —'; };
+    inp.disabled = false;
+    inp.value = '';
+    inp.focus();
+    inp.onkeydown = e => {
+      if (e.key === 'Enter' && ws.readyState === 1) {
+        ws.send(JSON.stringify({data: inp.value + '\n'}));
+        out.textContent += inp.value + '\n';   // local echo (pty echo is off)
+        pre.scrollTop = pre.scrollHeight;
+        inp.value = '';
+      }
+    };
+  }
+  // When HTMX swaps a card away (Check / try again), close any live terminal
+  // session inside it so the server kills the program instead of holding it
+  // until the 10-minute cap.
+  document.body.addEventListener('htmx:beforeSwap', ev => {
+    ev.detail.target.querySelectorAll?.('.cterm').forEach(t => {
+      if (t._ws) { try { t._ws.close(); } catch (e) {} }
+    });
+  });
+  </script>
+</body>
+</html>

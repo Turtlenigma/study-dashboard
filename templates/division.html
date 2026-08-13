@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Arithmetic by hand · Dashboard</title>
+  <link rel="stylesheet" href="{{ asset('/static/style.css') }}">
+  <script src="{{ asset('/static/htmx.min.js') }}"></script>
+</head>
+<body>
+  <header class="topbar">
+    <h1><a href="/" style="color:inherit;text-decoration:none">←</a> &nbsp; Arithmetic by hand</h1>
+    <span class="today">{{ today }}</span>
+  </header>
+
+  <main>
+    <p class="subtitle" style="margin:8px 8px 8px">Solve it on paper (no calculator), then type the answer. Next problem whenever you want one.</p>
+    <p class="foot" style="margin:0 8px 16px">Long division (whole + terminating decimals) and column multiplication.</p>
+
+    {% include "_division_problem.html" %}
+
+    <p class="foot" style="margin-top:16px">Babylonian/Heron √ leans on exactly this: each iteration x → (x + S/x)/2 is a long division.</p>
+  </main>
+
+  <footer>Phase 1 · served locally over Tailscale</footer>
+</body>
+</html>

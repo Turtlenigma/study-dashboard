@@ -1,0 +1,41 @@
+<div id="review-area">
+{% set pq = '?practice=1' if ((card and card.practice) or (graded and graded.practice)) else '' %}
+{% if graded %}
+  {# just-graded state: the question asked, your answer, verdict, correct answer, then Next #}
+  <div class="problem {{ 'got' if graded.verdict == 'correct' else 'ungraded' }}">
+    {% if graded.question %}<div class="problem-text">{{ graded.question | mathfmt }}</div>{% endif %}
+    {% if graded.your_answer %}<div class="youranswer" style="margin-top:8px">your answer: <b>{{ graded.your_answer }}</b></div>{% endif %}
+    <div class="feedback {{ 'got' if graded.verdict=='correct' else ('err' if graded.verdict in ('error','partial') else 'missed') }}">
+      {%- if graded.verdict=='correct' %}✓ correct{% elif graded.verdict=='partial' %}~ partial{% elif graded.verdict=='error' %}—{% else %}✗ not quite{% endif %} · {{ graded.feedback }}
+    </div>
+    <div class="foot" style="margin:8px 0 8px">correct answer:</div>
+    <div class="solution-body">{{ graded.expected | mathfmt }}</div>
+    <div class="foot" style="margin-top:8px">concept: {{ graded.statement | mathfmt }}{% if graded.practice %} · practice (schedule untouched){% elif graded.next_due and graded.next_due != '—' %} · next review {{ graded.next_due }}{% endif %}</div>
+    <div class="problem-actions" style="margin-top:8px">
+      <button class="btn-go" hx-get="/track/{{ t.id }}/review/next{{ pq }}" hx-target="#review-area"
+              hx-swap="outerHTML" hx-disabled-elt="this">Next card <span class="htmx-indicator">· writing…</span>→</button>
+    </div>
+  </div>
+
+{% elif card %}
+  {# a fresh card to answer #}
+  <div class="problem ungraded">
+    <div class="problem-meta"><span class="pchip">{{ card.topic }}</span><span class="pchip">{{ counts.due }} due</span></div>
+    <div class="problem-text">{{ card.question | mathfmt }}</div>
+    <div class="answerrow">
+      <input type="text" id="rans-{{ card.concept_id }}" name="answer" class="answerbox"
+             placeholder="recall it — type your answer…" autocomplete="off" autofocus>
+      <button class="btn got" hx-post="/track/{{ t.id }}/review/{{ card.concept_id }}/grade{{ pq }}"
+              hx-include="#rans-{{ card.concept_id }}" hx-target="#review-area" hx-swap="outerHTML"
+              hx-disabled-elt="this">Check <span class="htmx-indicator">· grading…</span></button>
+    </div>
+  </div>
+
+{% else %}
+  <p class="foot">All caught up — no concepts due. {% if counts.total %}({{ counts.learned }}/{{ counts.total }} learned){% endif %}</p>
+  {% if counts.total %}
+  <a class="btn-go" style="margin-top:8px" hx-get="/track/{{ t.id }}/review/next?practice=1"
+     hx-target="#review-area" hx-swap="outerHTML">Practice the deck anyway →</a>
+  {% endif %}
+{% endif %}
+</div>

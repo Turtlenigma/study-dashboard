@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title }} · Cheatsheets</title>
+  <link rel="stylesheet" href="{{ asset('/static/style.css') }}">
+  <link rel="stylesheet" href="{{ asset('/static/katex/katex.min.css') }}">
+  <link rel="stylesheet" href="{{ asset('/static/cheats.css') }}">
+</head>
+<body class="cheats">
+  <header class="topbar sheet-topbar">
+    <h1><a href="/cheats" class="backlink"></a> {{ title }}</h1>
+    <span class="today">{{ book_title }} · <span class="badge b-{{ status }}">{{ status }}</span></span>
+  </header>
+
+  <main class="sheet-body">
+    <article class="sheet">
+      {{ html | safe }}
+    </article>
+
+    <nav class="sheet-nav">
+      {% if prev %}<a href="/cheats/{{ prev.slug }}">← {{ prev.title }}</a>{% else %}<span></span>{% endif %}
+      {% if next %}<a href="/cheats/{{ next.slug }}">{{ next.title }} →</a>{% else %}<span></span>{% endif %}
+    </nav>
+  </main>
+
+  <footer><a href="/cheats" class="backlink">all cheatsheets</a></footer>
+
+  <script src="{{ asset('/static/katex/katex.min.js') }}"></script>
+  <script src="{{ asset('/static/katex/auto-render.min.js') }}"></script>
+  <script>
+    renderMathInElement(document.body, {
+      delimiters: [
+        {left: '\\[', right: '\\]', display: true},
+        {left: '\\(', right: '\\)', display: false}
+      ],
+      throwOnError: false,
+      ignoredTags: ['script','style','textarea','input','pre','code']
+    });
+  </script>
+</body>
+</html>

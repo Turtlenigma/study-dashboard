@@ -1,0 +1,12 @@
+<div class="problem ungraded" id="prob-{{ p.id }}">
+  <div class="problem-meta">
+    <span class="pchip">Ch.{{ p.chapter }} · {{ p.section }}</span>
+    <span class="pchip diff-{{ p.difficulty }}">{{ p.difficulty }}</span>
+  </div>
+  <div class="problem-text">{{ p.text | mathfmt }}</div>
+  <div class="answerrow">
+    <input type="text" name="ans__{{ p.id }}" class="answerbox examans"
+           data-key="exam_{{ exam.week }}_{{ t.id }}_{{ p.id }}"
+           placeholder="your answer…" autocomplete="off">
+  </div>
+</div>

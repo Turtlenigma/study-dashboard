@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ c.name }} · Dashboard</title>
+  <link rel="stylesheet" href="{{ asset('/static/style.css') }}">
+  <script src="{{ asset('/static/htmx.min.js') }}"></script>
+  <style>.codeblock{background:var(--bg);border:1px solid var(--surface);border-radius:8px;padding:8px 8px;
+    overflow-x:auto;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;line-height:16px;margin:8px 0}</style>
+</head>
+<body>
+  <header class="topbar">
+    <h1><a href="/" style="color:inherit;text-decoration:none">←</a> &nbsp; {{ c.name }}</h1>
+    <span class="today">{{ today }}</span>
+  </header>
+  <main>
+    <p class="subtitle" style="margin:8px 8px 16px">{{ c.subtitle }}<br>
+      <span class="foot">Read each week's slides, then solve the generated exercises here. Built week-by-week.</span></p>
+    {% set course_xp_total = weeks|sum(attribute='xp_total') %}
+    {% if level %}
+    <div class="card levelcard" style="margin-bottom:16px">
+      <div class="card-head">
+        <span class="name">{{ level.name }}</span>
+        <span class="pchip xp">{{ level.xp }} XP</span>
+      </div>
+      <div class="xpbar"><div class="xpbar-fill" style="width:{{ level.pct }}%"></div></div>
+      <div class="foot" style="margin-top:8px">
+        {% if level.maxed %}Informatik 1 complete — <b>{{ level.name }}</b>. {% else %}{{ level.into }} / {{ level.span }} XP through <b>{{ level.name }}</b> · <b>{{ level.remaining }} XP</b> to {{ level.next_name }}{% endif %}
+      </div>
+      {# Same ladder as the emblem, named instead of lettered. The emblem shows the
+         letter; in here the rungs have names. They must never disagree. #}
+      <div class="bandlad">
+        {% for r in level.ladder %}
+        <span class="brung {{ 'on' if r.band == level.band }}{{ ' got' if r.reached }}">
+          <b>{{ r.band }}</b> {{ r.title }}</span>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    {# The CONCEPTS region table was removed 2026-08-06 — he reads this page to pick
+       the next exercise, and sixteen rows of provenance and grading-method detail
+       sat between him and the weeks. The regions themselves are NOT gone: they
+       define the band ladder above and feed the emblem, they just aren't printed
+       here. `informatik.regions()` and the /roadmap view still use them. #}
+
+    {% for w in weeks %}
+      {% if w.status == 'todo' %}
+      <div class="card" style="cursor:default;opacity:.55;margin-bottom:8px">
+        <div class="card-head"><span class="name">Week {{ w.n }} — {{ w.title }}</span><span class="pchip">not built yet</span></div>
+      </div>
+      {% elif w.status == 'intro' %}
+      <div class="card" style="cursor:default;margin-bottom:8px">
+        <div class="card-head"><span class="name">Week {{ w.n }} — Orientation</span><span class="pchip">course intro</span></div>
+        <div class="foot">Read the slides; no exercises (organisation only). Content + exercises start Week 2.</div>
+      </div>
+      {% else %}
+      <a class="card active{{ ' done' if w.done }}" style="display:block;margin-bottom:8px;text-decoration:none;color:inherit"
+         href="/informatik/{{ c.id }}/week/{{ w.n }}">
+        <div class="card-head"><span class="name">Week {{ w.n }} — {{ w.title }}</span>
+          <span class="pchip{{ ' xp' if w.done }}">{% if w.done %}✓ {% endif %}{{ w.solved }}/{{ w.count }} solved</span></div>
+        <div class="foot">{% if w.xp_total %}{{ w.xp_earned }} / {{ w.xp_total }} XP{% endif %} · {{ 'done' if w.done else 'solve →' }}</div>
+      </a>
+      {% endif %}
+    {% endfor %}
+  </main>
+  <footer>Phase 1 · served locally over Tailscale</footer>
+</body>
+</html>

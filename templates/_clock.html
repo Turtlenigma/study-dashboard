@@ -1,0 +1,25 @@
+{# The one clock component (D15) — included by home and /study-time. Two
+   controls: subject and the button. The chapter field is cut; a chapter is a
+   logging detail, and the manual backfill form still takes one. `clock_next`
+   names the page to return to. #}
+<div class="card">
+  <div class="card-head">
+    <span class="name">{% if clock %}Studying {{ clock.track }}{% else %}Clock in{% endif %}</span>
+    <span class="head-meta">{% if clock %}<span class="dot"></span>running{% else %}not running{% endif %}</span>
+  </div>
+  {% if clock %}
+  <form class="clockrow" method="post" action="/study-time/clock-out">
+    <input type="hidden" name="next" value="{{ clock_next or '/' }}">
+    <span class="clocknum" id="homeclock" data-start="{{ clock.start_ts }}">{{ clock.elapsed_min }}m</span>
+    <button class="btn" type="submit">Clock out</button>
+  </form>
+  {% else %}
+  <form class="clockrow" method="post" action="/study-time/clock-in">
+    <input type="hidden" name="next" value="{{ clock_next or '/' }}">
+    <select class="field" name="track">
+      {% for tid, label in subjects %}<option value="{{ tid }}"{% if tid == 'math' %} selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+    <button class="btn primary" type="submit">Clock in</button>
+  </form>
+  {% endif %}
+</div>

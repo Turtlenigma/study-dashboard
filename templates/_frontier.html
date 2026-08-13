@@ -1,0 +1,40 @@
+<div id="frontier">
+{% if fr.active %}
+  <div class="card active" style="cursor:default">
+    <div class="card-head">
+      <span class="name">Reading frontier &amp; redo list</span>
+      {% if fr.n_weak %}<span class="foot" style="margin:0;color:var(--warn)">{{ fr.n_weak }} to redo</span>{% endif %}
+    </div>
+
+    {% for g in fr.groups %}
+      <div class="covgroup" style="margin-top:8px">
+        <div class="covname">Ch.{{ g.chapter }} · {{ g.name }}</div>
+        <div class="covcells">
+          {% for c in g.cells %}
+            <span class="cell {{ c.state }}" style="cursor:pointer"
+                  title="{{ 'tap: read it (into scope)' if c.state=='locked' else ('tap: mark for redo' if c.state=='done' else 'tap: clear — mastered') }}"
+                  hx-post="/track/{{ t.id }}/section/{{ c.chapter }}/{{ c.slug }}/cycle"
+                  hx-target="#frontier" hx-swap="outerHTML">{{ c.label }}</span>
+          {% endfor %}
+        </div>
+      </div>
+    {% endfor %}
+
+    <div class="stepper">
+      <button class="step" hx-post="/track/{{ t.id }}/frontier/set/{{ fr.done - 1 }}"
+              hx-target="#frontier" hx-swap="outerHTML" {{ 'disabled' if fr.done <= 0 }}>−</button>
+      <span class="stepval">{{ fr.done }}<span class="stepmax">/{{ fr.max_ex }}</span></span>
+      <button class="step" hx-post="/track/{{ t.id }}/frontier/set/{{ fr.done + 1 }}"
+              hx-target="#frontier" hx-swap="outerHTML" {{ 'disabled' if fr.done >= fr.max_ex }}>+</button>
+      <span class="foot" style="margin:0 0 0 8px">exercise reached in Ch.{{ fr.active }}</span>
+    </div>
+
+    <div class="covlegend" style="margin-top:8px">
+      <span class="cell done">read</span> in scope ·
+      <span class="cell weak">redo</span> weighted in practice ·
+      <span class="cell todo">locked</span> not yet read
+    </div>
+    <div class="foot" style="margin-top:8px">Tap a section to cycle read → redo → done. Redo sections stay in every generated set until you clear them. Applies to your next generated set.</div>
+  </div>
+{% endif %}
+</div>

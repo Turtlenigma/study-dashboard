@@ -1,0 +1,44 @@
+{% set prefix = prefix | default('/track/' ~ t.id ~ '/exam', true) %}
+<div class="problem {{ p.result or 'ungraded' }}" id="prob-{{ p.id }}">
+  <div class="problem-meta">
+    <span class="pchip">Ch.{{ p.chapter }} · {{ p.section }}</span>
+    <span class="pchip diff-{{ p.difficulty }}">{{ p.difficulty }}</span>
+  </div>
+  <div class="problem-text">{{ p.text | mathfmt }}</div>
+
+  {% if p.result %}
+    {% if p.your_answer %}<div class="youranswer">your answer: <b>{{ p.your_answer }}</b></div>{% endif %}
+    {% if p.feedback %}<div class="feedback {{ p.result }}">{{ p.feedback }}</div>{% endif %}
+    {% if p.error_type %}<div class="foot" style="margin:8px 0 0">likely slip: <b>{{ p.error_type }}</b></div>{% endif %}
+    {% if p.solution %}
+    <details class="solution"><summary>Reveal solution</summary><div class="solution-body">{{ p.solution | mathfmt }}</div></details>
+    {% endif %}
+    <div class="problem-actions">
+      <span class="verdict {{ p.result }}">
+        {%- if p.result == 'got' %}✓ correct{% elif p.verdict == 'partial' %}~ partial{% else %}✗ wrong{% endif -%}
+      </span>
+      <button class="btn-ghost"
+              hx-post="{{ prefix }}/{{ p.id }}/{{ 'missed' if p.result == 'got' else 'got' }}"
+              hx-target="#prob-{{ p.id }}" hx-swap="outerHTML">change</button>
+    </div>
+  {% else %}
+    {% if p.feedback %}<div class="feedback err">{{ p.feedback }}</div>{% endif %}
+    <div class="answerrow">
+      <input type="text" id="ans-{{ p.id }}" name="answer" class="answerbox"
+             placeholder="type your answer…" value="{{ p.your_answer or '' }}" autocomplete="off">
+      <button class="btn got" hx-post="{{ prefix }}/{{ p.id }}/grade"
+              hx-include="#ans-{{ p.id }}" hx-target="#prob-{{ p.id }}" hx-swap="outerHTML"
+              hx-disabled-elt="this">Submit <span class="htmx-indicator">· grading…</span></button>
+    </div>
+    {% if p.solution %}
+    <details class="solution" style="margin-top:8px"><summary>Reveal solution</summary><div class="solution-body">{{ p.solution | mathfmt }}</div></details>
+    {% endif %}
+    <div class="problem-actions" style="margin-top:8px">
+      <span class="foot" style="margin:0">or self-grade:</span>
+      <button class="btn got" hx-post="{{ prefix }}/{{ p.id }}/got"
+              hx-target="#prob-{{ p.id }}" hx-swap="outerHTML">✓</button>
+      <button class="btn missed" hx-post="{{ prefix }}/{{ p.id }}/missed"
+              hx-target="#prob-{{ p.id }}" hx-swap="outerHTML">✗</button>
+    </div>
+  {% endif %}
+</div>

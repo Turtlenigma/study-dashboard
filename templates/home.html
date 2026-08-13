@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Personal Dashboard</title>
+  <link rel="stylesheet" href="{{ asset('/static/style.css') }}">
+  <script src="{{ asset('/static/htmx.min.js') }}"></script>
+  <script src="{{ asset('/static/chart.umd.min.js') }}"></script>
+</head>
+<body>
+
+{# The only two icons on the page, one size, both drawn in currentColor. #}
+{% macro ico_play() %}<svg class="ico" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.6 2.2 9.6 6l-6 3.8Z" fill="currentColor"/></svg>{% endmacro %}
+{% macro ico_check() %}<svg class="ico" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.2 6.3 4.7 8.8 9.8 3.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>{% endmacro %}
+
+  <header class="topbar">
+    <h1>Personal Dashboard</h1>
+    {# No nav links (owner, A4): every destination has a card on the page that
+       links there — the header was duplicating tap-throughs. The date is the
+       header's one fact. #}
+    <span class="today">{{ today }}</span>
+  </header>
+
+  {# Two mediums, two designs (D1). Phone: eight cards in tap order — the
+     four-second instrument. Desk >=1552: three bands read across, act ->
+     progress -> standing, one viewport. Corridor 720-1551: the Act rail
+     persistent left, the main column stacked. One system composed three
+     times; field count is the only variable. #}
+  <main class="home">
+
+    {# ---- Band I: Act ------------------------------------------------- #}
+    <section class="b-act">
+
+      <div class="c-today card c-cell">
+        <div class="card-head">
+          <span class="name">Today</span>
+          <span class="head-meta">{{ rows_done }}/{{ today_rows|length }} done</span>
+        </div>
+        {% for r in today_rows %}
+        <a class="trow{{ ' done' if r.done }}" href="{{ r.link }}">
+          <span class="trow-go">{% if r.done %}{{ ico_check() }}{% else %}{{ ico_play() }}{% endif %}</span>
+          <span class="trow-main">
+            <span class="trow-name">{{ r.label }}</span>
+            <span class="trow-sub">{{ r.cadence }} · {{ r.sub }}</span>
+          </span>
+          {% if r.meta %}<span class="trow-meta">{{ r.meta }}</span>{% endif %}
+        </a>
+        {% endfor %}
+      </div>
+
+      {# The stacked pair (owner: "two boxes stacked that are aligned with the
+         box next to it") — Focus above Clock, one grid cell on the desk. #}
+      <div class="c-fc">
+        {% if focus %}
+        <div class="card">
+          <div class="card-head">
+            <span class="name">Focus</span>
+            <span class="head-meta">{{ focus.date[8:10] }}/{{ focus.date[5:7] }} · local LLM</span>
+          </div>
+          <p class="focus-text">{{ focus.text }}</p>
+        </div>
+        {% endif %}
+        {% include "_clock.html" %}
+      </div>
+
+      {% if fin %}
+      <div class="c-todo card">
+        <div class="card-head">
+          <span class="name">To do</span>
+          <span class="head-meta">
+            {% if fin.deadline %}<span class="deadline">{{ fin.deadline.label }} · {{ fin.deadline.days }} d</span> ·{% endif %}
+            {{ fin.open_todos }} open
+          </span>
+        </div>
+        {% if fin.todos %}
+        <div class="todo">
+          {% for todo in fin.todos %}
+          <div class="todo-item{{ ' done' if todo.done }}{{ ' warn' if todo.urgent and not todo.done }}">
+            <form method="post" action="/finance/todo/{{ todo.id }}/toggle">
+              <button class="todo-box{{ ' on' if todo.done }}" type="submit"
+                      aria-label="{{ 'Reopen' if todo.done else 'Complete' }}: {{ todo.text }}">
+                <i>{% if todo.done %}{{ ico_check() }}{% endif %}</i>
+              </button>
+            </form>
+            <span class="todo-text">{{ todo.text }}</span>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <p class="foot">Nothing open. Add one on the money page.</p>
+        {% endif %}
+      </div>
+      {% endif %}
+
+    </section>
+
+    {# ---- Band II: Progress ------------------------------------------- #}
+    <section class="b-progress">
+
+      {# The page's ONE hero (D14). Fixed-scale week bar (D15). #}
+      {% set tmin = (pace.daily_target * 60) or 129 %}
+      <a class="card c-week" href="/study-time">
+        <div class="card-head">
+          <span class="name">This week</span>
+        </div>
+        <div class="hero">{{ '%.1f'|format(studyweek.total_h) }}<span class="metric-label">/ {{ '%.0f'|format(studyweek.goal_h) }} h this week</span></div>
+        <div class="week">
+          {% for d in studyweek.days %}
+          {% set dayh = [ (d.total_min / tmin * 40), 56 ] | min | round(1) %}
+          <div class="week-day{{ ' today' if d.is_today }}">
+            <span class="week-val">{{ '%.1f'|format(d.hours) if d.total_min else '' }}</span>
+            <span class="week-col">
+              {% if d.total_min %}
+                {% for b in d.blocks %}<b title="{{ b.track }} · {{ b.min }}m" style="height:{{ (b.min / d.total_min * dayh)|round(1) }}px;background:var(--d-{{ b.dmn }})"></b>{% endfor %}
+              {% else %}
+                <b class="ghost" style="height:40px"></b>
+              {% endif %}
+            </span>
+            <span class="week-dow">{{ d.dow }}</span>
+          </div>
+          {% endfor %}
+        </div>
+        <div class="bar"><span style="width:{{ studyweek.pct }}%"></span></div>
+        <p class="delta">{% if pace.band == 'green' %}on pace{% elif pace.band == 'yellow' %}{{ '%.1f'|format(pace.to_green_h) }} h to pace{% else %}below floor{% endif %}{% if studyweek.n_weeks >= 2 %} · avg {{ '%.1f'|format(studyweek.avg_h) }} h/wk{% endif %}</p>
+      </a>
+
+      {# Tracks ledger — phone-only (D8): four 44px rows + a 44px foot. If a
+         chip grid ever creeps back into this card, it dies the same day. #}
+      <div class="card phone-only">
+        <div class="card-head">
+          <span class="name">Tracks</span>
+          <span class="head-meta">4 live</span>
+        </div>
+        <div class="ledger">
+          {% if math and math.coverage %}
+          <a class="lrow" href="/track/{{ math.id }}">
+            <span class="lr-n">Math</span>
+            <span class="lr-f">{{ '%.1f'|format(math.coverage.pct) }}%</span>
+            <span class="lr-bar"><i style="width:{{ math.coverage.pct }}%"></i><u style="left:80%"></u></span>
+          </a>
+          {% endif %}
+          {% if exam-prep %}
+          <span class="lrow">
+            <span class="lr-n">Exam-Prep</span>
+            <span class="lr-f">{{ '%.1f'|format(exam-prep.overall) }}%</span>
+            <span class="lr-bar"><i style="width:{{ exam-prep.overall }}%"></i><u style="left:80%"></u></span>
+          </span>
+          {% endif %}
+          {% if info1 %}
+          <a class="lrow" href="/informatik/{{ info1.id }}">
+            <span class="lr-n">Informatik</span>
+            <span class="lr-f">{{ info_solved }}/{{ info_total }}</span>
+            <span class="lr-bar"><i style="width:{{ (info_solved / info_total * 100)|round(1) if info_total else 0 }}%"></i></span>
+          </a>
+          {% endif %}
+          {% if arduino %}
+          <a class="lrow" href="/track/{{ arduino.id }}">
+            <span class="lr-n">Arduino</span>
+            <span class="lr-f">{{ arduino.coverage.done }}/{{ arduino.coverage.total }}</span>
+            <span class="lr-zero">next: {{ arduino.coverage.next_topic }}</span>
+          </a>
+          {% endif %}
+          <a class="lrow lfoot" href="/study-time"><span class="lr-n">study time →</span></a>
+        </div>
+      </div>
+
+      {# The learning curve seats where the Math card was — wide only (D10).
+         Value, rate, projection; the verdict is the .delta. #}
+      {% if learn and learn.series %}
+      <a class="card wide-only c-math" href="/track/{{ math.id }}">
+        <div class="card-head">
+          <span class="name">Mathematics</span>
+          <span class="head-meta">{{ math_hours }} h · {{ math.coverage.done }}/{{ math.coverage.total }} ch</span>
+        </div>
+        <div class="metric">{{ learn.mastery }}%<span class="metric-label">mastery · target {{ learn.target|int }}%</span></div>
+        <div class="learnwrap"><canvas id="learncurve"></canvas></div>
+        <script type="application/json" id="learn-math">{{ {'series': learn.series} | tojson }}</script>
+        {% if learn.rate is not none and learn.pacing %}
+        <p class="delta">{{ '+' if learn.rate > 0 }}{{ learn.rate }} %/wk · {{ learn.pacing.cushion_weeks|round|int }} wk cushion</p>
+        {% endif %}
+      </a>
+      {% endif %}
+
+      {# Stacked with the duo (owner): one cell in row 3, so the pair's outer
+         envelope aligns with Money and To do. #}
+      <div class="c-pd wide-only">
+      {% if exam-prep %}
+      <div class="card c-pass">
+        <div class="card-head">
+          <span class="name">Exam-Prep</span>
+          <span class="head-meta">{{ exam-prep.active }}/{{ exam-prep.total }} active</span>
+        </div>
+        <p class="subtitle">Gesamtprüfung · 8 Fächer · Aug 2027</p>
+        <div class="metric">{{ '%.1f'|format(exam-prep.overall) }}%<span class="metric-label">readiness · target {{ exam-prep.target }}%</span></div>
+        <div class="bar"><span style="width:{{ exam-prep.bar_pct }}%"></span></div>
+        <div class="covcells subjects">
+          {% for s in exam-prep.subjects %}
+          <a class="cell {{ 'active' if s.active else 'todo' }}" href="/track/{{ s.track }}">{{ s.name }}{% if s.pct is not none %} · {{ '%.1f'|format(s.pct) }}%{% endif %}</a>
+          {% endfor %}
+        </div>
+        <p class="delta">from zero, Feb 2026</p>
+      </div>
+      {% endif %}
+
+      {# Informatik + Arduino as a 2-up row (D7) #}
+      <div class="duo">
+        {% if info1 and info1.status == 'active' %}
+        <a class="card" href="/informatik/{{ info1.id }}">
+          <div class="card-head">
+            <span class="name">{{ info1.name }}</span>
+            <span class="head-meta">{{ info_solved }}/{{ info_total }} · weekly</span>
+          </div>
+        </a>
+        {% endif %}
+        {% if arduino %}
+        <a class="card" href="/track/{{ arduino.id }}">
+          <div class="card-head">
+            <span class="name">{{ arduino.name }}</span>
+            <span class="head-meta">{{ arduino.coverage.done }}/{{ arduino.coverage.total }} done</span>
+          </div>
+        </a>
+        {% endif %}
+      </div>
+      </div>
+
+    </section>
+
+    {# ---- Band III: Standing ------------------------------------------ #}
+    <section class="b-standing">
+
+      {% include "_skills_panel.html" %}
+
+      {% if body and body.status == 'active' and body.chart %}
+      {% set s = body.chart.summary %}
+      <a class="card c-body" href="/body">
+        <div class="card-head">
+          <span class="name">{{ body.name }}</span>
+          <span class="head-meta">goal {{ '%.1f'|format(s.goal) }} kg</span>
+        </div>
+        <div class="metric">{{ '%.1f'|format(s.weight.current) }}<span class="metric-label">kg · as of {{ s.current_date[8:10] }}/{{ s.current_date[5:7] }}</span></div>
+        <div class="sparkwrap"><canvas id="spark-{{ body.id }}"></canvas></div>
+        {% set bmon = {'01':'Jan','02':'Feb','03':'Mar','04':'Apr','05':'May','06':'Jun','07':'Jul','08':'Aug','09':'Sep','10':'Oct','11':'Nov','12':'Dec'}[s.start_date[5:7]] %}
+        {# Owner's instruction: both sides of the recomp — the loss AND the
+           build. 32 chars exactly; "since Jan" is the anchor for both. #}
+        {# "muscle" wears the muscle line's own colour (owner) — the phrase and
+           its graph read as one thing. #}
+        <p class="delta">{{ '%+.1f'|format(s.weight.delta) }} kg · <span style="color:var(--s-muscle)">muscle {{ '%+.1f'|format(s.muscle.delta) }}</span> since {{ bmon }}</p>
+        <script type="application/json" id="data-{{ body.id }}">{{ body.chart | tojson }}</script>
+      </a>
+      {% endif %}
+
+      {% if fin %}
+      <a class="card c-money" href="/finance" id="money-card">
+        <div class="card-head">
+          <span class="name">Money</span>
+          <span class="head-meta">
+            {{ fin.unpaid_count }} unpaid
+            {# The privacy eye (owner): blurs every figure on this card so the
+               screen can be shown around. Choice persists per device. #}
+            <button class="peek" id="money-eye" type="button" aria-label="Hide or show the money figures">
+              <svg class="ico16 eye-on" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8 12.1 12.5 8 12.5 1.5 8 1.5 8Z" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="8" cy="8" r="2" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>
+              <svg class="ico16 eye-off" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8 12.1 12.5 8 12.5 1.5 8 1.5 8Z" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="8" cy="8" r="2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M2.5 13.5 13.5 2.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+            </button>
+          </span>
+        </div>
+        <div class="metric">{{ '{:,.0f}'.format(fin.total_owed) }}<span class="metric-label">CHF owed</span></div>
+        {% if fin.history %}{% set h0 = fin.history[0] %}
+        {% set hmon = {'01':'Jan','02':'Feb','03':'Mar','04':'Apr','05':'May','06':'Jun','07':'Jul','08':'Aug','09':'Sep','10':'Oct','11':'Nov','12':'Dec'}[h0.date[5:7]] %}
+        <p class="delta">−{{ '{:,.0f}'.format(h0.debt - fin.total_owed) }} since {{ h0.date[8:10]|int }} {{ hmon }} (from {{ '{:,.0f}'.format(h0.debt) }})</p>
+        {# The bar is debt PAYDOWN (D15): distance covered from the peak, the
+           direction he is actually moving — not a savings bar at 1.8%. #}
+        {% set peak = fin.history|map(attribute='debt')|max %}
+        <div class="bar"><span style="width:{{ ((peak - fin.total_owed) / peak * 100)|round(1) if peak else 0 }}%"></span></div>
+        <p class="foot">{{ ((peak - fin.total_owed) / peak * 100)|round(1) if peak else 0 }}% of peak debt paid down</p>
+        {# The distance line, wide only (D10): from there to here, no axes. #}
+        <div class="distwrap wide-only"><canvas id="dist-line"></canvas></div>
+        <script type="application/json" id="dist-data">{{ {'history': fin.history, 'owed': fin.total_owed, 'epoch': fin.epoch} | tojson }}</script>
+        {% endif %}
+        <div class="statrow sec">
+          <div class="stat"><span class="big">{{ '{:,.0f}'.format(fin.savings.balance) }}</span><span class="lab">CHF saved · {{ '%.1f'|format(fin.savings_pct) }}% of the {{ '{:,.0f}'.format(fin.savings.floor_goal) }} floor</span></div>
+        </div>
+      </a>
+      {% endif %}
+
+    </section>
+
+  </main>
+
+  <footer>updated {{ updated }}</footer>
+
+  <script src="{{ asset('/static/charts.js') }}"></script>
+  <script>
+    initSparks();
+    initDistLine();
+    var lc = document.getElementById('learncurve');
+    if (lc && getComputedStyle(lc.parentElement).display !== 'none') {
+      initLearningChart('learncurve', 'learn-math');
+    }
+  </script>
+  <script>
+    // The money privacy toggle: blur every figure, remember per device, and
+    // never let the button's tap fall through to the card's link.
+    (function () {
+      var card = document.getElementById('money-card');
+      var eye = document.getElementById('money-eye');
+      if (!card || !eye) return;
+      function apply(priv) {
+        card.classList.toggle('priv', priv);
+        eye.classList.toggle('is-off', priv);
+      }
+      // #priv in the URL forces the mask on — open /#priv when screen-sharing
+      apply(localStorage.getItem('money-priv') === '1' || location.hash === '#priv');
+      eye.addEventListener('click', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        var priv = !card.classList.contains('priv');
+        localStorage.setItem('money-priv', priv ? '1' : '0');
+        apply(priv);
+      });
+    })();
+
+    // Elapsed time on a running session — data, not decoration; it stops when
+    // you clock out.
+    var hc = document.getElementById('homeclock');
+    if (hc) {
+      var s0 = new Date(hc.dataset.start).getTime();
+      setInterval(function () {
+        var s = Math.max(0, Math.floor((Date.now() - s0) / 1000));
+        var h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
+        hc.textContent = (h ? h + 'h ' : '') + m + 'm ' + String(s % 60).padStart(2, '0') + 's';
+      }, 1000);
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,35 @@
+{# One on-demand arithmetic problem. `p` always has token/prompt/answer/kind;
+   `r` is the graded result (same shape plus correct/your_answer) or None when fresh. #}
+<div class="problem {{ ('got' if r.correct else 'missed') if r else 'ungraded' }}" id="arith-problem">
+  <div class="problem-meta"><span class="pchip">{{ p.kind }}</span></div>
+  <div class="problem-text" style="font-size:24px;font-variant-numeric:tabular-nums;letter-spacing:.5px">
+    {{ p.prompt }} =
+    {%- if r and r.correct %} <b>{{ p.answer }}</b>{% endif %}
+  </div>
+
+  {% if r and r.correct %}
+    <div class="problem-actions">
+      <span class="verdict got">✓ correct</span>
+      <button class="btn got" style="margin-left:8px"
+              hx-post="/division/next" hx-target="#arith-problem" hx-swap="outerHTML">Next problem →</button>
+    </div>
+  {% else %}
+    {% if r %}<div class="feedback err">✗ not quite{% if r.your_answer %} — you put <b>{{ r.your_answer }}</b>{% endif %} · try again</div>{% endif %}
+    <div class="answerrow">
+      <input type="hidden" name="token" value="{{ p.token }}">
+      <input type="text" id="arith-answer" name="answer" class="answerbox"
+             placeholder="answer…" value="{{ r.your_answer if r else '' }}"
+             autocomplete="off" inputmode="decimal"
+             hx-post="/division/check" hx-include="closest .answerrow"
+             hx-target="#arith-problem" hx-swap="outerHTML" hx-trigger="keyup[key=='Enter']">
+      <button class="btn got" hx-post="/division/check"
+              hx-include="closest .answerrow" hx-target="#arith-problem" hx-swap="outerHTML">Check</button>
+      <button class="btn" style="margin-left:8px"
+              hx-post="/division/next" hx-target="#arith-problem" hx-swap="outerHTML">Skip →</button>
+    </div>
+    <details class="solution" style="margin-top:8px">
+      <summary>Reveal answer</summary>
+      <div class="solution-body" style="font-variant-numeric:tabular-nums">{{ p.prompt }} = <b>{{ p.answer }}</b></div>
+    </details>
+  {% endif %}
+</div>

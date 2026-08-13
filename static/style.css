@@ -1,0 +1,776 @@
+/* ==========================================================================
+   Design tokens — the single source of truth.
+
+   Every colour, space, radius and font size on every page comes from here.
+   Components never invent a local value. The rules the tokens encode:
+
+     * ONE accent. It means "progress / active / pressable". If a second
+       colour appears, the accent stops carrying information.
+     * Red is reserved for warnings and deadlines. Nothing else is ever red.
+     * Hierarchy comes from size and weight. No gradients, no glows, no
+       decorative shadows — a card is a surface plus one 1px border.
+     * Spacing is an 8px grid. Type is a five-step scale. There is nothing
+       in between to reach for.
+   ========================================================================== */
+:root {
+  /* ---- colour: one OKLCH system (D16) --------------------------------------
+     Neutrals are ONE hue (258, the accent's own) on ONE rule:
+     C(L) = 0.020 − 0.015·L, lightness stepping Δ6. Every value below is
+     derived, gamut-checked at generation, and authored in oklch() — the
+     browsers were verified to accept it on canvas and SVG before this shipped.
+     Named payoff: track−surface widened 8.6 → 12 ΔL, so every progress bar has
+     a legible floor. The 36→66 gap is NOT a missing step — it is the designed
+     boundary between chrome and content. Do not "fix" it. */
+  --bg:      oklch(18% 0.017 258);   /* page background */
+  --surface: oklch(24% 0.016 258);   /* every card */
+  --line:    oklch(30% 0.015 258);   /* the one border colour */
+  --track:   oklch(36% 0.015 258);   /* flat progress-bar track */
+  --raised:  oklch(42% 0.014 258);   /* reserve surface — 7th step, unassigned */
+  --muted:   oklch(66% 0.010 258);   /* ALL metadata — the single grey */
+  --ink:     oklch(90% 0.006 258);   /* primary text (glare argued down from 93) */
+
+  /* Accent at the sRGB gamut ceiling for its L (0.1584 at L70 — the brief's
+     0.16 was marginally outside; clamped per the amended tint rule: hold H,
+     move L, C = min(parent, ceiling at new L)). The old #5b9dff quantises to
+     within one RGB unit of this value. */
+  --accent:      oklch(70% 0.158 258);
+  --accent-soft: oklch(80% 0.101 258);  /* the derived tint, at ITS ceiling */
+  --warn:        oklch(63% 0.19 23);    /* warnings and deadlines ONLY */
+
+  --accent-wash: oklch(70% 0.158 258 / 0.12);
+  --accent-line: oklch(70% 0.158 258 / 0.45);
+  --warn-wash:   oklch(63% 0.19 23 / 0.12);
+  --on-accent:   oklch(18% 0.017 258);  /* the ramp's L18 on an accent fill */
+
+  /* Chart series (D16, Rothschild's set): three peers at equal L and C —
+     hue-only separation — and water deliberately demoted to the noise floor
+     its ±1 SD band already visualises. Every hue ≥58° clear of warn (23°). */
+  --s-weight: oklch(76% 0.12 250);
+  --s-fat:    oklch(76% 0.12 315);
+  --s-muscle: oklch(76% 0.12 165);
+  --s-water:  oklch(58% 0.03 250);
+
+  /* Domain colours for clocked time (owner, 2026-08-06): the same recipe —
+     equal L and C, hue-only separation, every hue >=58° from warn. The week
+     chart's blocks answer "what was I working on". Exam-Prep subjects wear
+     Math's colour for now, per his instruction. */
+  --d-math:        oklch(76% 0.12 250);
+  --d-software:    oklch(76% 0.12 315);
+  --d-electronics: oklch(76% 0.12 85);
+  --d-mandarin:    oklch(76% 0.12 120);
+  --d-building:    oklch(76% 0.12 200);
+  --d-physical:    oklch(76% 0.12 165);
+  --d-other:       oklch(58% 0.03 250);
+
+  /* spacing — 8px grid, no exceptions */
+  --s1: 8px;
+  --s2: 16px;
+  --s3: 24px;
+  --s4: 32px;
+  --s5: 40px;
+  --s6: 48px;   /* group-to-group; card-to-card stays --s2 (D13) */
+
+  /* one radius */
+  --r: 8px;
+
+  /* type — five ranks, each with its INTEGER leading (D13/D14). The pairs sit
+     on the 4px module: two meta lines = one figure leading (32), two body
+     lines = one hero leading (40). 36px no longer exists — the old four-hero
+     row demotes to figure rank, and each screen carries exactly ONE hero. */
+  --f-meta:  12px;  --lh-meta:  16px;
+  --f-body:  14px;  --lh-body:  20px;
+  --f-title: 16px;  --lh-title: 24px;
+  --f-fig:   24px;  --lh-fig:   32px;
+  --f-hero:  32px;  --lh-hero:  40px;
+  --f-lg: var(--f-fig);   /* legacy alias — old pages say --f-lg */
+
+  /* interaction */
+  --press: 120ms ease;
+  --tap: 44px;          /* minimum tap-target height */
+
+  /* ---- legacy aliases -------------------------------------------------
+     Older pages still name these. They resolve into the palette above so
+     nothing renders off-system, and so a gradient token is now flat. */
+  --card: var(--surface);
+  --card-active: var(--surface);
+  --good: var(--accent);
+  --indigo: var(--accent);
+  --accent-dim: var(--accent-line);
+  --grad: var(--accent);
+  --grad-soft: transparent;
+  --grad-edge: var(--line);
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: var(--f-body)/var(--lh-body) -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  /* Every number on every page, so figures line up in a column wherever they
+     land. Set once here rather than remembered per component. */
+  font-variant-numeric: tabular-nums;
+}
+
+/* A bare link with no class still has to belong to the palette — the browser
+   default is a blue-violet underline from another design system entirely. */
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+/* ---------- chrome ---------- */
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--s1);
+  padding: var(--s1) var(--s2);
+  border-bottom: 1px solid var(--line);
+}
+.topbar h1 { font-size: var(--f-title); font-weight: 650; margin: 0; }
+.today {
+  color: var(--muted); font-size: var(--f-meta);
+  display: flex; align-items: center; flex-wrap: wrap; gap: var(--s1);
+  min-height: var(--tap);
+}
+.today a {
+  color: var(--muted); text-decoration: none;
+  display: inline-flex; align-items: center; min-height: var(--tap);
+}
+.today a:hover { color: var(--ink); }
+
+/* ---- The three formats, one rule (D1/D7/D8/D9) ---------------------------
+   Field count is the only variable. Hand <720: one fluid field, margin 16.
+   Corridor 720-1551: six fluid fields capped 1232 — the Act rail persistent
+   left at 2 fields, the main column at 4, Progress then Standing stacked,
+   scroll permitted. Desk >=1552: eight fixed 176px fields on a 16px gutter,
+   content 1520 (8x176 + 7x16), three bands 2+3+3 = 368+560+560, one viewport,
+   read across: act -> progress -> standing. Components that exist on one
+   medium only carry .phone-only / .wide-only — two designs, not one
+   reflowing column. */
+main { padding: var(--s2) var(--s2) var(--s4); margin: 0 auto; }
+
+.home { display: flex; flex-direction: column; gap: var(--s2); }
+.b-act, .b-progress, .b-standing { display: flex; flex-direction: column; gap: var(--s2); min-width: 0; }
+/* Phone tap order (D8) is the DOM order: Today, then the Focus+Clock pair,
+   then To do. The pair is one flex stack — and one grid cell on the desk,
+   where the Focus card absorbs the row's slack (text breathes; a clock form
+   should not stretch). */
+.c-fc { display: flex; flex-direction: column; gap: var(--s2); }
+.c-fc > .card:first-child { flex: 1; }
+/* Owner-tuned size, settled after three passes: 14 unreadable, 16 still too
+   small, 24 too big — "10% bigger than before": 16 × 1.1 ≈ 18, leading on the
+   4px module = 24. The one deliberate off-scale size in the system, and this
+   comment is its permit. */
+.focus-text { margin: 0; font-size: 18px; line-height: 24px; font-weight: 650; }
+
+@media (min-width: 720px) {
+  main { max-width: calc(1232px + 2 * var(--s2)); }
+  .topbar { padding-left: max(var(--s2), calc((100vw - 1232px) / 2));
+            padding-right: max(var(--s2), calc((100vw - 1232px) / 2)); }
+  /* Owner's amendment (A3): content left, the Act rail RIGHT — the work is
+     what the eye lands on; the controls sit at the margin of the reading
+     direction, not ahead of it. */
+  .home {
+    display: grid;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 2fr);
+    grid-template-rows: auto auto;
+    gap: var(--s2);
+    align-items: start;
+  }
+  .b-act { grid-column: 2; grid-row: 1 / span 2; }
+  .b-progress { grid-column: 1; grid-row: 1; }
+  .b-standing { grid-column: 1; grid-row: 2; }
+  .duo { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); }
+}
+
+@media (min-width: 1552px) {
+  main { max-width: calc(1520px + 2 * var(--s2)); }
+  .topbar { padding-left: max(var(--s2), calc((100vw - 1520px) / 2));
+            padding-right: max(var(--s2), calc((100vw - 1520px) / 2)); }
+  /* The shared row grid (owner's sketch): the bands dissolve into one grid so
+     every card seam aligns across all three columns — row 1 Week|Skills|pair,
+     row 2 Math|Body|Today, row 3 Exam-Prep|Money|To do, row 4 the duo.
+     Stretch is the default, so row members meet at the same line; the duo
+     floats (align-self start) as the one bottom-left exception. */
+  .b-act, .b-progress, .b-standing { display: contents; }
+  /* The grid gap owns ALL vertical rhythm here — the flow-layout card margins
+     (section > .card) otherwise subtract from stretched cells unevenly and
+     drift the seams by exactly one margin unit. */
+  .home .card, .c-fc, .c-pd { margin: 0; }
+  /* stretch, explicitly: the corridor block sets align-items:start and it
+     leaked here — with start, row members keep natural heights and no seam
+     can meet. This was the misalignment, found by outlining the grid items. */
+  .home { grid-template-columns: 560px 560px 368px; grid-template-rows: repeat(3, auto);
+          align-items: stretch; }
+  .c-week  { grid-area: 1 / 1; } .skx     { grid-area: 1 / 2; } .c-fc   { grid-area: 1 / 3; }
+  .c-math  { grid-area: 2 / 1; } .c-body  { grid-area: 2 / 2; } .c-today { grid-area: 2 / 3; }
+  .c-pd    { grid-area: 3 / 1; } .c-money { grid-area: 3 / 2; } .c-todo  { grid-area: 3 / 3; }
+
+  /* Each card scales its interior to its cell (owner): the stretched height
+     is absorbed as SPACING between the card's content groups, never by
+     resizing a chart — Chart.js sets inline canvas heights and fights a
+     flexed wrapper (the graphs visibly broke when tried). Charts keep their
+     designed fixed heights; the whitespace does the stretching. */
+  .home .card { display: flex; flex-direction: column; justify-content: space-between; }
+  .c-todo .todo { flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; }
+  .c-pd { display: flex; flex-direction: column; gap: var(--s2); }
+  .c-pd > .c-pass { flex: 1; }
+  .c-fc > .card:first-child { display: flex; flex-direction: column; }
+  .c-fc > .card:first-child .focus-text { margin: auto 0; }
+  .skx .skgrid { flex: 1; align-items: center; }
+}
+
+section { margin-bottom: 0; }   /* the bands' gap carries the interval now */
+
+.group {
+  font-size: var(--f-meta);
+  letter-spacing: 0.12em;
+  color: var(--muted);
+  font-weight: 600;
+  margin: 0 0 var(--s1);
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+}
+.group::after { content: ""; flex: 1; height: 1px; min-width: 0; background: var(--line); }
+.group a { color: var(--muted); font-size: var(--f-meta); font-weight: 600; text-decoration: none; }
+.group a:hover { color: var(--ink); }
+
+footer {
+  text-align: center; color: var(--muted); font-size: var(--f-meta);
+  padding: var(--s3) var(--s2) var(--s4); border-top: 1px solid var(--line);
+  margin-top: var(--s3);
+}
+
+/* ---------- layout grids ----------
+   Mobile first: one column. A card never sits alone in a row with a dead
+   column beside it — each grid below either fills its row or collapses. */
+
+.cards { display: grid; grid-template-columns: 1fr; gap: var(--s2); }
+/* On one column, a card asking to span two columns invents an implicit second
+   one and pushes the page off-screen. Every child fills the row instead. */
+@media (max-width: 719px) { .cards > * { grid-column: 1 / -1 !important; } }
+
+/* two equal columns from the tablet breakpoint up */
+.row2 { display: grid; grid-template-columns: 1fr; gap: var(--s2); align-items: start; }
+
+/* study row: Math · Exam-Prep · [Informatik 1 / Arduino].
+   The third column stretches to the row and splits in half, so Informatik and
+   Arduino read as two halves of one column rather than two stray cards. */
+.row-study { display: grid; grid-template-columns: 1fr; gap: var(--s2); }
+.row-study .stack { display: grid; grid-template-rows: 1fr 1fr; gap: var(--s2); }
+
+@media (min-width: 720px) {
+  .row2 { grid-template-columns: 1fr 1fr; }
+  .row-study { grid-template-columns: repeat(3, 1fr); align-items: stretch; }
+  .cards { grid-template-columns: repeat(auto-fit, minmax(224px, 1fr)); }
+}
+
+/* ---------- card ----------
+   Surface + one 1px border. That is the whole treatment. */
+
+/* Hairlines are ink, not boxes (D13): the card outline and every row
+   separator draw with inset box-shadow and occupy zero layout height. This is
+   the rule that prevents the 61-vs-44 class of error, not just the instance.
+   Overrides recolour --card-line instead of reaching for border. */
+.card {
+  display: block;
+  background: var(--surface);
+  border: 0;
+  box-shadow: inset 0 0 0 1px var(--card-line, var(--line));
+  border-radius: var(--r);
+  padding: var(--s2);
+  text-decoration: none;
+  color: inherit;
+  transition: filter var(--press);
+}
+a.card:active, .card.test:active { filter: brightness(1.25); }
+.card.placeholder, .card.upcoming { opacity: .6; }
+
+/* Cards stacked directly in a section keep the 8px rhythm between them. */
+section > .card { margin-bottom: var(--s2); }
+section > .card:last-child { margin-bottom: 0; }
+
+/* One header anatomy on every card: title left 16px, meta right 12px muted. */
+.card-head {
+  display: flex; align-items: baseline; justify-content: space-between;
+  gap: var(--s1); margin-bottom: var(--s1);
+}
+.name { font-weight: 650; font-size: var(--f-title); line-height: var(--lh-title); letter-spacing: -0.01em; }
+.head-meta {
+  font-size: var(--f-meta); color: var(--muted); white-space: nowrap;
+  display: inline-flex; align-items: center; gap: var(--s1); flex: none;
+}
+.head-meta a { color: var(--muted); text-decoration: none; }
+.head-meta a:hover { color: var(--ink); }
+
+/* The one icon size on the page (plus its 16px control variant). */
+.ico { width: 12px; height: 12px; display: block; flex: none; }
+.ico16 { width: 16px; height: 16px; display: block; flex: none; }
+
+/* The privacy eye (owner): sits in the Money head; 44px hit area folded into
+   the head's height via negative margins. Blur is the mask — every figure on
+   the card, never the title, so the surface stays recognisable while nothing
+   on it can be read. */
+.peek {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 44px; height: 44px; margin: -14px -14px -14px -6px;
+  background: none; border: 0; padding: 0; color: var(--muted);
+  cursor: pointer; transition: filter var(--press);
+}
+.peek:active { filter: brightness(1.5); }
+.peek:hover { color: var(--ink); }
+.peek .eye-off { display: none; }
+.peek.is-off .eye-on { display: none; }
+.peek.is-off .eye-off { display: block; }
+.c-money.priv > *:not(.card-head) { filter: blur(8px); }
+/* the blurred layers stop being readable AND stop being selectable */
+.c-money.priv > *:not(.card-head) * { user-select: none; }
+
+p.subtitle, p.foot { margin: 0; }
+p.subtitle { margin-bottom: var(--s1); }
+p.foot { margin-top: var(--s1); }
+
+/* One dot, two meanings: accent = active, red = needs attention. */
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex: none; }
+.dot.attn { background: var(--warn); }
+
+/* The one deadline the page may carry (D5): nearest open dated task, label ·
+   interval, in the To do head. Task-bound and mortal — it renders only while
+   the task lives, and at most one exists. No countdown exists anywhere else. */
+.deadline { color: var(--warn); font-weight: 650; }
+
+.subtitle { color: var(--muted); font-size: var(--f-meta); line-height: var(--lh-meta); margin: 0 0 var(--s1); }
+
+/* Figure rank — THE key figure of a card, one per card. The old 36px hero
+   rank is gone; a screen's single hero uses .hero below. */
+.metric {
+  font-size: var(--f-fig);
+  font-weight: 700;
+  line-height: var(--lh-fig);
+  letter-spacing: -0.02em;
+  margin: var(--s2) 0 var(--s1);
+  display: flex; align-items: baseline; gap: var(--s1); flex-wrap: wrap;
+}
+.metric.muted { color: var(--muted); }
+.metric-label { font-size: var(--f-meta); font-weight: 400; color: var(--muted); }
+
+/* Hero rank — ONE per screen (D14): the week figure. Nothing else may take it. */
+.hero {
+  font-size: var(--f-hero); line-height: var(--lh-hero);
+  font-weight: 700; letter-spacing: -0.02em;
+  display: flex; align-items: baseline; gap: var(--s1); flex-wrap: wrap;
+  margin: var(--s2) 0 var(--s1);
+}
+.hero .metric-label { font-size: var(--f-meta); font-weight: 400; color: var(--muted); }
+
+/* The verdict line (D11): one per card, computed fresh, anchored, <=32 chars,
+   body rank at weight 500 in ink, directly under the figure. Every delta names
+   its zero — a delta without its anchor is advertising. */
+.delta {
+  font-size: var(--f-body); line-height: var(--lh-body);
+  font-weight: 500; color: var(--ink);
+  margin-top: var(--s1); white-space: nowrap;
+}
+
+/* Flat accent fill on a flat track. Deliberately square — a bar is not a card. */
+.bar { height: 8px; background: var(--track); overflow: hidden; }
+.bar > span { display: block; height: 100%; background: var(--accent); }
+.bar > span.empty { background: var(--line); }
+
+.foot { color: var(--muted); font-size: var(--f-meta); line-height: var(--lh-meta); margin-top: var(--s1); }
+/* skill milestone — a reward gate: locked reads as metadata, unlocked earns the accent */
+.mstone { color: var(--muted); font-size: var(--f-meta); line-height: var(--lh-meta); margin-top: var(--s2); }
+.mstone.unlocked { color: var(--accent); }
+.mstone.unlocked b { color: var(--accent); }
+
+/* ---------- Today: three pressable rows ---------- */
+
+.trow {
+  display: flex; align-items: center; gap: var(--s2);
+  min-height: 52px; padding: var(--s1) var(--s2);   /* two-line module: 8+20+16+8 */
+  border: 1px solid var(--accent-line); border-radius: var(--r);
+  background: var(--accent-wash); color: var(--ink);
+  text-decoration: none; font: inherit; width: 100%; text-align: left;
+  cursor: pointer; transition: filter var(--press);
+  margin-bottom: var(--s1);
+}
+.trow:last-child { margin-bottom: 0; }
+.trow:active { filter: brightness(1.3); }
+.trow-go {
+  flex: none; width: var(--s3); height: var(--s3); border-radius: 50%;
+  background: var(--accent); color: var(--on-accent);
+  display: flex; align-items: center; justify-content: center;
+  font-size: var(--f-meta); font-weight: 700; line-height: var(--lh-meta);
+}
+.trow-main { flex: 1; min-width: 0; }
+.trow-name { display: block; font-size: var(--f-body); font-weight: 650; }
+/* One line, clipped. A wrapping sub-line is what pushed these rows past the
+   48–56px band and made the column stop reading as three equal checkpoints. */
+.trow-sub {
+  display: block; font-size: var(--f-meta); color: var(--muted);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.trow-meta { flex: none; font-size: var(--f-body); font-weight: 650; color: var(--accent); }
+.trow.done {
+  border-color: var(--line); background: transparent; opacity: .55;
+}
+.trow.done .trow-go { background: transparent; border: 1px solid var(--muted); color: var(--muted); }
+.trow.done .trow-meta { color: var(--muted); font-weight: 400; }
+
+/* ---------- To do ---------- */
+
+.todo { display: flex; flex-direction: column; }
+/* Pitch arithmetic: the row's min-height and the checkbox's explicit height are
+   BOTH 44, but border-box padding on the row used to add to the child's 44 —
+   44 + 8 + 8 + 1 = 61px, while .skrow rendered 45px from the same token. The
+   vertical padding lives on the text now, so a single-line row is 44 + 1border
+   = 45px — the same pitch as every other 44-floor row on the page. */
+.todo-item {
+  display: flex; align-items: center; gap: var(--s2);
+  min-height: var(--tap);
+  box-shadow: inset 0 1px 0 var(--line);
+}
+/* one-line row module: 12 + 20 + 12 = 44, the tap target exactly (D13) */
+.todo-item .todo-text { padding: 12px 0; }
+.todo-item:first-child { box-shadow: none; }
+.todo-item form { margin: 0; flex: none; }
+.todo-box {
+  width: var(--s3); height: var(--tap); padding: 0;
+  background: none; border: none; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--muted); transition: filter var(--press);
+}
+.todo-box:active { filter: brightness(1.5); }
+.todo-box i {
+  width: var(--s3); height: var(--s3); border-radius: var(--r);
+  border: 1px solid var(--line); background: var(--bg);
+  display: flex; align-items: center; justify-content: center;
+  font-style: normal; font-size: var(--f-meta); font-weight: 700; line-height: var(--lh-meta);
+}
+.todo-box.on i { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.todo-text { font-size: var(--f-body); min-width: 0; }
+.todo-item.done .todo-text { color: var(--muted); text-decoration: line-through; }
+/* The only red on the page. */
+.todo-item.warn .todo-text { color: var(--warn); }
+.todo-item.warn .todo-box i { border-color: var(--warn); }
+/* Done items are filtered by DATA now (owner): a ticked line stays in view
+   for its day and leaves the next, on both mediums — tracked forever in
+   finance.json, managed on /finance. No CSS hiding. */
+
+/* ---------- tracks ledger (phone-only, D8) ---------- */
+
+.ledger { display: flex; flex-direction: column; }
+.lrow {
+  display: grid; grid-template-columns: minmax(88px, 1fr) auto minmax(96px, 1.2fr);
+  gap: var(--s2); align-items: center; min-height: var(--tap);
+  box-shadow: inset 0 1px 0 var(--line);
+  text-decoration: none; color: inherit; transition: filter var(--press);
+}
+.lrow:first-child { box-shadow: none; }
+a.lrow:active { filter: brightness(1.3); }
+.lr-n { font-weight: 650; font-size: var(--f-body); }
+.lr-f { font-size: var(--f-body); font-weight: 500; text-align: right; }
+.lr-bar { position: relative; height: 8px; background: var(--track); overflow: hidden; }
+.lr-bar i { display: block; height: 100%; background: var(--accent); }
+/* the 80% target tick — the only marker on a ledger bar */
+.lr-bar u { position: absolute; top: 0; width: 1px; height: 100%; background: var(--muted); }
+.lr-zero { font-size: var(--f-meta); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lrow.lfoot { grid-template-columns: 1fr; }
+.lrow.lfoot .lr-n { color: var(--muted); font-weight: 600; font-size: var(--f-meta); }
+
+/* ---------- learning curve + distance line (wide-only, D10) ---------- */
+
+.learnwrap { position: relative; height: 144px; margin: var(--s1) 0; }
+.distwrap { position: relative; height: 48px; margin: var(--s1) 0 0; }
+
+/* ---------- weekly study bar ---------- */
+
+.week { display: flex; align-items: flex-end; gap: var(--s1); height: 96px; margin: var(--s2) 0 var(--s1); }
+/* Fills a phone; capped on a wide screen so seven days don't stretch into seven
+   lonely dashes across 1200px. */
+.week-day { flex: 1; max-width: 96px; display: flex; flex-direction: column;
+            align-items: center; justify-content: flex-end; min-width: 0; }
+.week-val { font-size: var(--f-meta); color: var(--muted); height: var(--s2); line-height: var(--s2); }
+.week-col { width: 100%; display: flex; flex-direction: column-reverse; height: 56px; }
+.week-col b { display: block; background: var(--accent); min-height: 2px; max-height: 100%; }
+/* An empty day still draws the target it missed, so a blank week reads as
+   "nothing logged against 15h" instead of rendering as nothing at all. */
+.week-col b.ghost { background: transparent; border-top: 1px dashed var(--muted); opacity: .45; }
+.week-dow { font-size: var(--f-meta); color: var(--muted); margin-top: var(--s1); }
+.week-day.today .week-dow { color: var(--ink); font-weight: 650; }
+
+/* ---------- clock in ---------- */
+
+.clockrow { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1); margin: 0; }
+.field {
+  height: var(--tap); padding: 0 var(--s1);
+  background: var(--bg); color: var(--ink);
+  border: 1px solid var(--line); border-radius: var(--r);
+  font-size: var(--f-body); font-family: inherit;
+}
+.field.num { width: 72px; }
+.clocknum { font-size: var(--f-fig); line-height: var(--lh-fig); font-weight: 700; }
+
+/* ---------- buttons ---------- */
+
+.btn {
+  min-height: var(--tap); padding: 0 var(--s2);
+  border-radius: var(--r); border: 1px solid var(--line);
+  font-size: var(--f-body); font-weight: 650; cursor: pointer;
+  background: var(--surface); color: var(--ink);
+  transition: filter var(--press);
+}
+.btn:active { filter: brightness(1.3); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.btn.got { border-color: var(--accent-line); color: var(--accent); }
+.btn.missed { border-color: var(--warn); color: var(--warn); }
+.btn-go {
+  display: inline-flex; align-items: center; min-height: var(--tap);
+  padding: 0 var(--s2); background: var(--accent); color: var(--on-accent);
+  font-weight: 650; font-size: var(--f-body); border-radius: var(--r);
+  text-decoration: none; transition: filter var(--press);
+}
+.btn-go:active { filter: brightness(1.3); }
+.btn-ghost {
+  background: none; border: none; color: var(--muted);
+  font-size: var(--f-body); cursor: pointer; text-decoration: underline;
+  min-height: var(--tap);
+}
+
+/* ---------- chips / cells ---------- */
+
+.chips { display: flex; flex-wrap: wrap; gap: var(--s1); }
+.chip, .cell, .pchip, .tag, .brung {
+  display: inline-block; font-size: var(--f-meta);
+  padding: var(--s1); border: 1px solid var(--line); border-radius: var(--r);
+  color: var(--muted); background: var(--surface); text-decoration: none;
+  line-height: var(--lh-meta);
+}
+.chip:hover, .cell:hover { color: var(--ink); }
+.covcells { display: flex; flex-wrap: wrap; gap: var(--s1); }
+/* Subject chips on the home page are tap targets, so they carry the tap height.
+   The dense coverage maps on the track pages are read, not tapped, and stay compact. */
+.covcells.subjects { margin-top: var(--s2); }
+.subjects .cell { min-height: var(--tap); display: inline-flex; align-items: center; }
+.covgroup { margin-bottom: var(--s2); }
+.covname { color: var(--muted); font-size: var(--f-meta); margin: 0 0 var(--s1); }
+.cell.done, .tag.good, .brung.got { border-color: var(--accent-line); color: var(--accent); }
+.cell.active, .brung.on { background: var(--accent-wash); border-color: var(--accent); color: var(--ink); }
+.cell.todo { opacity: .6; }
+.cell.weak, .tag.bad { border-color: var(--warn); color: var(--warn); }
+.tag.warn { border-color: var(--warn); color: var(--warn); }
+.cell.done.unexamined { background: transparent; border-style: dashed; }
+.cell.done.shaky { background: transparent; }
+.covlegend { display: flex; gap: var(--s1); margin-top: var(--s1); flex-wrap: wrap; align-items: center; }
+.bandlad { display: flex; flex-wrap: wrap; gap: var(--s1); margin-top: var(--s2); }
+.brung b { color: var(--muted); margin-right: var(--s1); }
+.brung.got b, .brung.on b { color: var(--accent); }
+.pchip.xp, .pchip.optional { color: var(--muted); border-color: var(--line); }
+.diff-easy, .diff-medium { color: var(--muted); }
+.diff-hard { color: var(--ink); }
+
+/* ---------- charts ---------- */
+
+.sparkwrap { position: relative; height: 96px; margin: var(--s1) 0; }
+.sparkwrap canvas { position: absolute; inset: 0; }
+.chartwrap {
+  position: relative; background: var(--surface); border: 1px solid var(--line);
+  border-radius: var(--r); height: 400px; padding: var(--s2);
+}
+.learnchartwrap { position: relative; height: 176px; margin: var(--s1) 0 var(--s2); }
+
+/* ---------- stat rows ---------- */
+
+.statrow, .learnrow { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s3); margin: 0 0 var(--s2); }
+.stat { display: flex; flex-direction: column; }
+.stat .big { font-size: var(--f-fig); line-height: var(--lh-fig); font-weight: 700; letter-spacing: -0.02em; }
+.stat .big.hero { font-size: var(--f-hero); line-height: var(--lh-hero); }
+/* Secondary figures beside a hero number: same row, one step down the scale. */
+.statrow.sec { gap: var(--s1) var(--s3); margin-bottom: var(--s2); }
+.statrow.sec .big { font-size: var(--f-body); font-weight: 650; }
+.stat .big.muted, .learnrow .big.muted { color: var(--muted); }
+.stat .lab { color: var(--muted); font-size: var(--f-meta); }
+.delta-good { color: var(--ink); }
+.pacing { font-size: var(--f-body); font-weight: 650; padding: var(--s1); border-radius: var(--r); }
+.pacing.good { background: var(--accent-wash); color: var(--accent); }
+.pacing.bad { background: var(--warn-wash); color: var(--warn); }
+
+/* ---------- test tiles (fallback toggle path, other pages) ---------- */
+
+.card.test { cursor: pointer; }
+.card.test .test-state {
+  display: flex; align-items: center; gap: var(--s1);
+  font-size: var(--f-title); font-weight: 650; margin: var(--s2) 0 var(--s1);
+}
+.card.test .box {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: var(--s3); height: var(--s3); border-radius: var(--r);
+  border: 1px solid var(--line); font-size: var(--f-meta); font-weight: 700;
+}
+.card.test.todo { --card-line: var(--accent-line); }
+.card.test.todo .test-state { color: var(--muted); }
+.card.test.done { --card-line: var(--accent-line); }
+.card.test.done .test-state { color: var(--accent); }
+.card.test.done .box { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+
+/* ---------- problems / exam ---------- */
+
+.problem {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r);
+  padding: var(--s2); margin-bottom: var(--s2);
+}
+.problem.got { border-color: var(--accent-line); }
+.problem.missed { border-color: var(--warn); }
+.problem-meta { display: flex; gap: var(--s1); align-items: center; margin-bottom: var(--s1); flex-wrap: wrap; }
+.problem-title { font-weight: 650; font-size: var(--f-title); }
+.problem-text { font-size: var(--f-body); line-height: var(--lh-body); white-space: pre-wrap; }
+.example-label, .answer-label {
+  font-size: var(--f-meta); text-transform: uppercase; letter-spacing: 0.07em;
+  color: var(--muted); margin: var(--s2) 0 0;
+}
+.solution { margin-top: var(--s2); border-top: 1px solid var(--line); padding-top: var(--s1); }
+.solution summary { cursor: pointer; color: var(--accent); font-size: var(--f-body); font-weight: 650; min-height: var(--tap); }
+.solution-body {
+  margin-top: var(--s1); font-size: var(--f-body); line-height: var(--lh-body); white-space: pre-wrap;
+  background: var(--bg); border-radius: var(--r); padding: var(--s2);
+}
+.problem-actions { display: flex; align-items: center; gap: var(--s1); margin-top: var(--s2); flex-wrap: wrap; }
+.verdict { font-weight: 650; font-size: var(--f-body); }
+.verdict.got { color: var(--accent); }
+.verdict.missed { color: var(--warn); }
+.answerrow { display: flex; gap: var(--s1); margin-top: var(--s2); align-items: stretch; }
+.answerbox {
+  flex: 1; padding: var(--s1); border-radius: var(--r); border: 1px solid var(--line);
+  background: var(--bg); color: var(--ink); font-size: var(--f-body); font-family: inherit;
+  min-height: var(--tap);
+}
+.answerbox:focus { outline: none; border-color: var(--accent); }
+.youranswer { margin-top: var(--s1); font-size: var(--f-body); color: var(--muted); }
+.feedback {
+  margin-top: var(--s1); padding: var(--s1); border-radius: var(--r); font-size: var(--f-body);
+  background: var(--surface); border: 1px solid var(--line);
+}
+.feedback.got { border-color: var(--accent-line); color: var(--accent); }
+.feedback.missed, .feedback.err { border-color: var(--warn); color: var(--warn); }
+.htmx-indicator { opacity: 0; }
+.htmx-request .htmx-indicator { opacity: 1; }
+
+/* ---------- misc page furniture ---------- */
+
+.weekrow { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1); padding: var(--s1) 0; box-shadow: inset 0 1px 0 var(--line); }
+.weeklab { font-size: var(--f-body); color: var(--muted); min-width: 128px; font-weight: 650; }
+
+.stepper { display: flex; align-items: center; gap: var(--s1); margin-top: var(--s2); }
+.step {
+  width: var(--tap); height: var(--tap); border-radius: var(--r);
+  border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+  font-size: var(--f-lg); line-height: var(--lh-fig); cursor: pointer; transition: filter var(--press);
+}
+.step:active:not([disabled]) { filter: brightness(1.3); }
+.step[disabled] { opacity: .35; cursor: default; }
+.stepval { font-size: var(--f-lg); font-weight: 650; min-width: 56px; text-align: center; }
+.stepmax { font-size: var(--f-body); font-weight: 400; color: var(--muted); }
+
+.xpbar { height: 8px; background: var(--track); overflow: hidden; margin-top: var(--s1); }
+.xpbar-fill { height: 100%; background: var(--accent); }
+.levelcard { }
+.levelcard .name { font-size: var(--f-title); font-weight: 700; }
+
+/* pace pill — one accent, red only when below the floor (a warning) */
+.pace-pill {
+  display: inline-flex; align-items: center; gap: var(--s1);
+  padding: var(--s1); border-radius: var(--r); border: 1px solid var(--line);
+  font-weight: 650; font-size: var(--f-meta); line-height: var(--lh-meta); white-space: nowrap;
+  color: var(--muted);
+}
+.pace-green, .pace-yellow { border-color: var(--accent-line); color: var(--accent); }
+.pace-red { border-color: var(--warn); color: var(--warn); }
+.pace-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; flex: none; }
+
+/* ---------- six-domain skill panel ---------- */
+
+.skx { --skf: var(--line); --skg: var(--line); --skfill: var(--accent); --skm: var(--muted); }
+/* Phone: rows first, the mark BELOW them at <=160px (D2) — the four-second
+   surface keeps its data on top and the shape becomes a summary, not a lobby. */
+.skgrid { display: grid; grid-template-columns: 1fr; gap: var(--s2); align-items: start; }
+.skemb { order: 2; max-width: 240px; margin: 0 auto; }
+.skrows { order: 1; }
+.skemb svg { width: 100%; height: auto; display: block; }
+/* The mark carries the six domain NAMES (owner's amendment to D2) and nothing
+   else — the band letters live in the rows. 17 viewBox units at the 240px
+   render = 12.0px, the floor. */
+.sknm { font: 600 17px system-ui, sans-serif; }   /* fill = the domain colour, set per vertex */
+/* The card is the link (owner): a stretched layer under the rows carries the
+   whole surface to /skills; rows sit above with their per-domain links. */
+.skx { position: relative; }
+.skstretch { position: absolute; inset: 0; z-index: 0; border-radius: var(--r); }
+.skx .skrow { position: relative; z-index: 1; }
+
+/* The list closes with the same hairline that separates it (owner): the last
+   row gets a bottom rule, so the set reads bounded instead of trailing off. */
+.skrows { display: flex; flex-direction: column; min-width: 0;
+          box-shadow: inset 0 -1px 0 var(--line); }
+.skrow {
+  display: grid; grid-template-columns: minmax(80px, 1fr) var(--s3) 1.1fr minmax(112px, 1.5fr);
+  gap: var(--s2); align-items: center; min-height: var(--tap);
+  box-shadow: inset 0 1px 0 var(--line); text-decoration: none; color: inherit;
+  transition: filter var(--press);
+}
+.skrow > * { min-width: 0; }
+.skrow:first-child { box-shadow: none; }
+.skrow:active { filter: brightness(1.3); }
+.skr-n { font-weight: 650; font-size: var(--f-body); }
+.skr-b { font: 700 var(--f-body) system-ui, sans-serif; color: var(--accent); }
+.skr-bar { height: 8px; background: var(--track); overflow: hidden; }
+.skr-bar i { display: block; height: 100%; background: var(--accent); }
+.skr-at { font-size: var(--f-meta); color: var(--muted); }
+
+
+@media (min-width: 720px) {
+  /* Desk anatomy (amended): the mark needs 240px for legible vertex names
+     (17 units -> 12px), so the split inside the 560 band is 240/304 rather
+     than the brief's 176/368. */
+  .skgrid { grid-template-columns: 240px 1fr; gap: var(--s2); }
+  .skemb { order: 1; max-width: none; margin: 0; }
+  .skrows { order: 2; }
+}
+@media (max-width: 719px) {
+  .skrow { grid-template-columns: 1fr var(--s3) 72px; row-gap: var(--s1); }
+  .skr-b { text-align: right; }
+  .skr-at { grid-column: 1 / -1; order: 3; }
+}
+
+/* Desk glancing ranks (D14): the three reading ranks are identical across
+   mediums; only figure and hero step up, and only where the glance happens. */
+@media (min-width: 1552px) {
+  :root { --f-fig: 28px; --lh-fig: 36px; --f-hero: 40px; --lh-hero: 48px; }
+}
+
+/* ---- medium visibility (D1) — declared last so no component display rule
+   outranks it: .card { display:block } sits earlier in the file and was
+   putting the phone-only ledger on the desk. */
+@media (min-width: 720px) { .phone-only { display: none !important; } }
+@media (max-width: 719px) { .wide-only { display: none !important; } }
+
+/* ---- desk census corrections (D7's sacrifice order, extended) -------------
+   Measured at 1920x1100: Progress ended at 1099 against a ~990 budget. The
+   phone's 44px tap floor on subject chips is a finger rule — a pointer needs
+   none of it — and the two charts give back what the census over-allocated. */
+@media (min-width: 720px) {
+  .subjects .cell { min-height: 28px; padding: 4px var(--s1); }
+  .learnwrap { height: 112px; }
+  .week { height: 80px; }
+  .week-col { height: 44px; }
+  .sparkwrap { height: 72px; }
+  .skcap { min-height: 24px; }          /* a pointer needs no 44px caption */
+  .distwrap { height: 40px; }
+  .metric { margin: var(--s1) 0; }
+  .hero { margin: var(--s1) 0; }
+  main { padding-bottom: var(--s2); }
+  footer { padding: var(--s1) var(--s2) var(--s2); margin-top: var(--s2); }
+}

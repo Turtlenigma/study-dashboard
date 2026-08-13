@@ -1,0 +1,57 @@
+<div class="problem {{ 'got' if (g and g.verdict=='correct') else ('missed' if g else 'ungraded') }}" id="iprob-{{ e.id }}">
+  <div class="problem-meta">
+    {% if e.task_no == 'in-class' %}<span class="pchip optional">in-class</span>
+    {% else %}
+      {% if e.task_no %}<span class="pchip">Task {{ e.task_no }}</span>{% endif %}
+      {% if e.optional %}<span class="pchip optional">optional</span>{% elif e.xp %}<span class="pchip xp">{{ e.xp }} XP</span>{% endif %}
+    {% endif %}
+    {% if e.title %}<span class="problem-title">{{ e.title }}</span>{% endif %}
+  </div>
+  <div class="problem-text">{{ e.question }}</div>
+  {% if e.code %}<pre class="codeblock">{{ e.code }}</pre>{% endif %}
+  {% if e.example %}<div class="example-label">Example</div><pre class="codeblock example">{{ e.example }}</pre>{% endif %}
+  {% if g %}
+    {% if g.your_answer %}
+      <div class="answer-label" style="margin-top:8px">your answer</div>
+      {% if e.kind in ('write', 'complete') %}<pre class="codeblock">{{ g.your_answer }}</pre>{% else %}<div class="youranswer"><b>{{ g.your_answer }}</b></div>{% endif %}
+    {% endif %}
+    <div class="feedback {{ 'got' if g.verdict=='correct' else ('err' if g.verdict in ('error','partial') else 'missed') }}">
+      {%- if g.verdict=='correct' %}✓ correct{% elif g.verdict=='partial' %}~ partial{% elif g.verdict=='error' %}—{% else %}✗ not quite{% endif %} · {{ g.feedback }}
+    </div>
+    <div class="answer-label" style="margin-top:8px">reference answer</div>
+    {% if e.kind in ('write', 'complete') %}<pre class="codeblock">{{ e.answer }}</pre>{% else %}<div class="foot"><b>{{ e.answer }}</b></div>{% endif %}
+    {% if e.solution %}<details class="solution" style="margin-top:8px"><summary>why</summary><div class="solution-body">{{ e.solution }}</div></details>{% endif %}
+    <div class="problem-actions" style="margin-top:8px">
+      <button class="btn-ghost" hx-get="/informatik/{{ course }}/week/{{ week }}/{{ e.id }}/card"
+              hx-target="#iprob-{{ e.id }}" hx-swap="outerHTML">↻ try again</button>
+    </div>
+  {% else %}
+    {% if e.kind in ('write', 'complete') %}
+    <textarea id="ians-{{ e.id }}" name="answer" class="codeblock" rows="8" autocomplete="off"
+              placeholder="write your C++ here…" style="width:100%;resize:vertical;color:inherit">{{ e.your_answer or '' }}</textarea>
+    <div style="margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <button class="btn got" hx-post="/informatik/{{ course }}/week/{{ week }}/{{ e.id }}/grade"
+              hx-include="#ians-{{ e.id }}" hx-target="#iprob-{{ e.id }}" hx-swap="outerHTML"
+              hx-disabled-elt="this">Check <span class="htmx-indicator">· grading…</span></button>
+      {% if e.kind == 'write' %}
+      <button class="btn-ghost" onclick="typeof irun==='function'?irun('ians-{{ e.id }}','term-{{ e.id }}'):alert('This page is outdated — refresh (Ctrl+R) to enable the terminal.')">▶ run</button>
+      {% endif %}
+    </div>
+    <div class="cterm" id="term-{{ e.id }}" style="display:none">
+      <pre class="codeblock" style="max-height:260px;overflow:auto;margin-bottom:0"><span class="termout"></span></pre>
+      <input type="text" class="termin codeblock" autocomplete="off" spellcheck="false"
+             placeholder="stdin — type here, Enter sends the line"
+             style="width:100%;margin-top:0;border-top:none;color:inherit">
+    </div>
+    {% else %}
+    <div class="answerrow" style="margin-top:8px">
+      <input type="text" id="ians-{{ e.id }}" name="answer" class="answerbox"
+             placeholder="type your answer…" autocomplete="off" value="{{ e.your_answer or '' }}">
+      <button class="btn got" hx-post="/informatik/{{ course }}/week/{{ week }}/{{ e.id }}/grade"
+              hx-include="#ians-{{ e.id }}" hx-target="#iprob-{{ e.id }}" hx-swap="outerHTML"
+              hx-disabled-elt="this">Check <span class="htmx-indicator">· grading…</span></button>
+    </div>
+    {% endif %}
+    {% if e.solution %}<details class="solution" style="margin-top:8px"><summary>reveal solution</summary><div class="solution-body">answer: {{ e.answer }}<br>{{ e.solution }}</div></details>{% endif %}
+  {% endif %}
+</div>

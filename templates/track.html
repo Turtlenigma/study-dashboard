@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ t.name }} · Dashboard</title>
+  <link rel="stylesheet" href="{{ asset('/static/style.css') }}">
+  <script src="{{ asset('/static/chart.umd.min.js') }}"></script>
+  <script src="{{ asset('/static/htmx.min.js') }}"></script>
+</head>
+<body>
+  <header class="topbar">
+    <h1><a href="/" style="color:inherit;text-decoration:none">←</a> &nbsp; {{ t.name }}</h1>
+    <span class="today">{{ today }}</span>
+  </header>
+
+  <main>
+    <p class="subtitle" style="margin:8px 8px 16px">{{ t.subtitle }}</p>
+
+    {% if t.kind == 'metric' and t.chart %}
+      {% set s = t.chart.summary %}
+      <div class="statrow">
+        <div class="stat"><span class="big">{{ s.weight.current }}</span><span class="lab">kg now</span></div>
+        <div class="stat"><span class="big delta-good">{{ s.weight.delta }}</span><span class="lab">kg total</span></div>
+        {# The label says which series it is. Colouring the figures too meant
+           three hues carrying information the words already carry. #}
+        <div class="stat"><span class="big">{{ s.bodyfat.current }}%</span><span class="lab">body fat ({{ s.bodyfat.delta }})</span></div>
+        <div class="stat"><span class="big">{{ s.muscle.current }}%</span><span class="lab">muscle (+{{ s.muscle.delta }})</span></div>
+        <div class="stat"><span class="big">{{ s.water.current }}%</span><span class="lab">water (+{{ s.water.delta }})</span></div>
+      </div>
+
+      <div class="chartwrap">
+        <canvas id="recomp"></canvas>
+      </div>
+      <p class="foot">{{ s.start_date }} → {{ s.current_date }} · goal {{ s.goal }} kg · source: Beurer scale export</p>
+
+      <script type="application/json" id="data-{{ t.id }}">{{ t.chart | tojson }}</script>
+      <script src="{{ asset('/static/charts.js') }}"></script>
+      <script>initRecompChart("recomp", "{{ t.id }}");</script>
+
+    {% elif t.kind in ('study', 'skill') and t.coverage %}
+      <div class="card active" style="cursor:default">
+        <div class="metric">{{ t.coverage.pct }}%<span class="metric-label">{{ t.gauge_label or 'coverage' }}</span></div>
+        <div class="bar"><span style="width: {{ t.coverage.pct }}%"></span></div>
+        <div class="foot">{{ t.coverage.foot }}</div>
+      </div>
+
+      {% if learning %}
+      <h2 class="group" style="margin-top:24px">LEARNING <span style="font-weight:400;text-transform:none">· {{ learning.confidence }}</span></h2>
+      <div class="card active" style="cursor:default">
+        <div class="learnrow">
+          <div class="stat"><span class="big">{{ learning.mastery }}%</span><span class="lab">mastery (of {{ learning.target|int }}% target)</span></div>
+          {% if learning.rate is not none %}
+            <div class="stat"><span class="big {{ 'delta-good' if learning.rate > 0 else '' }}">{{ '+' if learning.rate > 0 else '' }}{{ learning.rate }}</span><span class="lab">%/week · {{ learning.rate_label }}</span></div>
+          {% else %}
+            <div class="stat"><span class="big muted">—</span><span class="lab">rate calibrating</span></div>
+          {% endif %}
+          {% if learning.projection %}
+            <div class="stat"><span class="big">{{ learning.projection.date }}</span><span class="lab">projected exam-ready</span></div>
+          {% endif %}
+        </div>
+        <div class="foot" style="margin:8px 0 8px">Mastery over time</div>
+        <div class="learnchartwrap"><canvas id="learncurve"></canvas></div>
+        {% if learning.pacing %}
+          <div class="pacing {{ 'good' if learning.pacing.cushion_weeks >= 0 else 'bad' }}">{{ learning.pacing.verdict }} · vs {{ learning.pacing.exam_label }}</div>
+        {% elif learning.note %}
+          <div class="foot">{{ learning.note }}</div>
+        {% endif %}
+        <script type="application/json" id="learn-{{ t.id }}">{{ learning | tojson }}</script>
+        <script src="{{ asset('/static/charts.js') }}"></script>
+        <script>initLearningChart("learncurve", "learn-{{ t.id }}");</script>
+      </div>
+      {% endif %}
+
+      {% if srs and srs.total %}
+      <div class="card active" style="cursor:default;margin-top:16px">
+        <div class="card-head"><span class="name">Today's practice — cards</span></div>
+        <div class="foot">{{ srs.due }} due · {{ srs.learned }}/{{ srs.total }} learned</div>
+        <a class="btn-go" href="/track/{{ t.id }}/review">{% if srs.due %}Review ({{ srs.due }} due){% else %}Practice the deck{% endif %} →</a>
+      </div>
+      {% endif %}
+
+      {% if t.kind == 'study' %}
+      <div class="card active" style="cursor:default;margin-top:16px">
+        <div class="card-head"><span class="name">Chapter review tests</span></div>
+        <div class="foot">Fresh questions each take. Grades here don't move flags or the curve.</div>
+        <a class="btn-go" href="/track/{{ t.id }}/chapter-review">Pick a chapter →</a>
+      </div>
+      {% endif %}
+
+      {% if skill_map %}
+      <h2 class="group" style="margin-top:24px">PROJECTS</h2>
+      {% include "_skill_map.html" %}
+      {% endif %}
+
+      {% if coverage_map %}
+      <h2 class="group" style="margin-top:24px">COVERAGE</h2>
+      {% include "_coverage_map.html" %}
+      {% endif %}
+
+      {% if fr and fr.active %}
+      <h2 class="group" style="margin-top:24px">READING FRONTIER</h2>
+      {% include "_frontier.html" %}
+      {% endif %}
+
+      {% if remediation or (consol and (consol.current_weak or consol.weeks)) %}
+      <h2 class="group" style="margin-top:24px">WHAT TO WORK ON <span style="font-weight:400;text-transform:none">· weakest sections, and what kind of wrong</span></h2>
+      <div class="card active" style="cursor:default">
+        {% if remediation %}
+          {% for r in remediation %}
+          <div class="weekrow">
+            <span class="weeklab">{{ r.section }}</span>
+            <span class="tag {{ 'bad' if r.misses >= 3 else 'warn' }}">{{ r.misses }}✗/{{ r.total }}</span>
+            {% if r.mode == 'drill' %}<span class="tag warn">drill it</span>
+            {% elif r.mode == 'reteach' %}<span class="tag bad">re-read it</span>
+            {% elif r.mode == 'mixed' %}<span class="tag bad">both</span>{% endif %}
+            <span class="foot" style="margin:0">{{ r.why }}{% if r.top_error %} · mostly {{ r.top_error }}{% endif %}</span>
+          </div>
+          {% endfor %}
+          <div class="foot" style="margin-top:8px"><b>drill it</b> = more reps, slower and more careful. <b>re-read it</b> = go back to the section first; more reps would only entrench the wrong approach.</div>
+        {% else %}
+          <div class="foot" style="margin:0">No weak sections — nothing flagged from the exams. </div>
+        {% endif %}
+
+        {% if consol and consol.n_exams %}
+          <details style="margin-top:8px">
+            <summary class="foot" style="cursor:pointer">Consolidation · {{ consol.speed }} topics/exam, {{ consol.total_consolidated }} cleared over {{ consol.n_exams }} exam{{ 's' if consol.n_exams != 1 else '' }}</summary>
+            <div style="margin-top:8px">
+              {% for wk in consol.weeks %}
+                <div class="weekrow">
+                  <span class="weeklab">{{ wk.week }} · {{ wk.score_pct }}%</span>
+                  {% if wk.consolidated %}<span class="tag good">✓ cleared: {{ wk.consolidated|join(', ') }}</span>{% endif %}
+                  {% if wk.newly_weak %}<span class="tag bad">＋ new: {{ wk.newly_weak|join(', ') }}</span>{% endif %}
+                  {% if wk.persistent %}<span class="tag warn">↻ still weak: {{ wk.persistent|join(', ') }}</span>{% endif %}
+                </div>
+              {% endfor %}
+            </div>
+          </details>
+        {% endif %}
+      </div>
+      {% endif %}
+
+      {% if t.basisjahr %}
+      <h2 class="group" style="margin-top:24px">CSE BASISJAHR · {{ t.basisjahr.ects }} ECTS</h2>
+      {% for blk in t.basisjahr.blocks %}
+        <div class="card" style="cursor:default;margin-bottom:8px">
+          <div class="name" style="font-size:14px">{{ blk.name }}</div>
+          <div class="chips" style="margin-top:8px">
+            {% for topic in blk.topics %}<span class="chip" style="cursor:default">{{ topic }}</span>{% endfor %}
+          </div>
+        </div>
+      {% endfor %}
+      <p class="foot">The Braver trilogy is the on-ramp to the Analysis + Linear Algebra prerequisites only — the rest of the Basisjahr (programming, discrete math, complex analysis, physics, chemistry, DS&A) comes after admission. Source: {{ t.basisjahr.source }}.</p>
+      {% elif not coverage_map and not skill_map %}
+      <p class="foot" style="margin-top:16px">Coming next: the coverage map + daily cards.</p>
+      {% endif %}
+
+    {% else %}
+      <p class="foot">This track is a placeholder. It activates when its checklist / data exists.</p>
+    {% endif %}
+  </main>
+
+  <footer>Phase 1 · served locally over Tailscale</footer>
+</body>
+</html>

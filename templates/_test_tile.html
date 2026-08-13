@@ -1,0 +1,23 @@
+{% if t.link %}
+{# daily cards — derived status, links to the SRS review #}
+<a class="card test {{ 'done' if t.done else 'todo' }}" href="{{ t.link }}">
+  <div class="card-head"><span class="name">{{ t.label }}</span></div>
+  <div class="test-state">
+    <span class="box">{{ '✓' if t.done else '' }}</span>
+    {% if t.done %}done{% elif t.graded %}{{ t.graded }}/{{ t.total }} done{% else %}not done{% endif %}
+  </div>
+  <div class="foot">{{ t.sub }}</div>
+</a>
+{% else %}
+{# biweekly — a manual toggle (no exam flow yet) #}
+<div class="card test {{ 'done' if t.done else 'todo' }}"
+     hx-post="/test/{{ t.kind }}/toggle" hx-target="this" hx-swap="outerHTML"
+     role="button" tabindex="0">
+  <div class="card-head"><span class="name">{{ t.label }}</span></div>
+  <div class="test-state">
+    <span class="box">{{ '✓' if t.done else '' }}</span>
+    {{ 'done' if t.done else 'not done' }}
+  </div>
+  <div class="foot">{{ t.sub }}</div>
+</div>
+{% endif %}

@@ -1,0 +1,8 @@
+# The system is public; your study life is not.
+data/
+*.db
+*.db.*
+*.log
+digests/
+__pycache__/
+.env

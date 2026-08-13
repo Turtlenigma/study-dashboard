@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ t.name }} · {{ rev.name }} review</title>
+  <link rel="stylesheet" href="{{ asset('/static/style.css') }}">
+  <link rel="stylesheet" href="{{ asset('/static/katex/katex.min.css') }}">
+  <script src="{{ asset('/static/htmx.min.js') }}"></script>
+</head>
+<body>
+  <header class="topbar">
+    <h1><a href="/track/{{ t.id }}/chapter-review" style="color:inherit;text-decoration:none">←</a> &nbsp; {{ rev.name }} · review</h1>
+    <span class="today">{{ today }}</span>
+  </header>
+
+  {% set prefix = '/track/' ~ t.id ~ '/chapter-review/' ~ rev.chapter %}
+  <main>
+    <p class="subtitle" style="margin:0 8px 16px">
+      Review test scoped to <strong>{{ rev.name }}</strong> only. Work each on paper, then grade.
+      Formative — retake it freely; it won't touch your flags or learning curve.
+      <strong>{{ rev.got }}/{{ rev.total }}</strong> correct · {{ rev.graded }}/{{ rev.total }} graded
+      {% if rev.complete %}· <strong>scored {{ rev.score_pct }}%</strong>{% endif %}
+    </p>
+
+    {% if rev.empty %}
+      <p class="foot">Nothing in scope for this chapter yet.</p>
+    {% else %}
+      {% if rev.complete %}
+      <div class="card active" style="cursor:default;margin-bottom:16px">
+        <div class="metric">{{ rev.score_pct }}%<span class="metric-label">scored · {{ rev.got }}/{{ rev.total }}</span></div>
+        <div class="foot">Self-check only — nothing logged. Take it again whenever you want fresh questions.</div>
+        <a class="btn-go" style="margin-top:8px"
+           hx-post="{{ prefix }}/retake" hx-target="body" hx-swap="innerHTML"
+           hx-confirm="Generate a fresh set of {{ rev.name }} questions? Resets this review's score.">↻ New set — fresh questions</a>
+      </div>
+      {% else %}
+      <div style="margin:0 8px 16px">
+        <a class="btn-ghost"
+           hx-post="{{ prefix }}/retake" hx-target="body" hx-swap="innerHTML"
+           hx-confirm="Generate a fresh set of {{ rev.name }} questions? Resets this review's score.">↻ New set</a>
+      </div>
+      {% endif %}
+      {% for p in rev.problems %}
+        {% include "_exam_problem.html" %}
+      {% endfor %}
+    {% endif %}
+  </main>
+
+  <footer>Phase 1 · served locally over Tailscale</footer>
+  <script src="{{ asset('/static/katex/katex.min.js') }}"></script>
+  <script src="{{ asset('/static/katex/auto-render.min.js') }}"></script>
+  <script>
+    function typeset(el){ if(window.renderMathInElement) renderMathInElement(el||document.body,
+      {delimiters:[{left:'\\(',right:'\\)',display:false}], throwOnError:false, ignoredTags:['script','style','textarea','input']}); }
+    typeset();
+    document.body.addEventListener('htmx:afterSwap', e=>typeset(e.target));
+  </script>
+</body>
+</html>

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ d.name }} · Skills</title>
+  <link rel="stylesheet" href="{{ asset('/static/style.css') }}">
+  <style>
+  .kv{ display:flex; gap:8px; padding:8px 0; border-top:1px solid var(--line); font-size:12px }
+  .kv .k{ min-width:118px; opacity:.55 }
+  .nrow{ display:flex; gap:8px; align-items:baseline; padding:8px 0; border-top:1px solid var(--line) }
+  .nb{ font:700 12px system-ui; min-width:14px; opacity:.55 }
+  .nn{ font-weight:600; min-width:180px }
+  .nc{ flex:1; font-size:12px; opacity:.78 }
+  /* A 180px name column plus a band letter leaves the description ~14px on a
+     phone — a vertical strip of one-letter lines. Below the tablet breakpoint
+     the row wraps and each part gets the full width. */
+  @media (max-width:719px){
+    .nrow{ flex-wrap:wrap }
+    .nn{ min-width:0; flex:1 1 auto }
+    .nc{ flex:1 1 100% }
+    .kv{ flex-wrap:wrap }
+    .kv .k{ min-width:0; flex:1 1 100% }
+  }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <h1><a href="/skills" style="color:inherit;text-decoration:none">←</a> &nbsp; {{ d.name }}</h1>
+    <span class="today">{{ today }}</span>
+  </header>
+  <main>
+
+    <div class="card" style="cursor:default">
+      <div class="card-head">
+        <span class="name">Band {{ d.band or '—' }}</span>
+        <span class="pchip">{{ (d.frac * 100) | round | int }}% through · {{ d.where }}</span>
+      </div>
+      <div class="foot" style="margin-top:8px">{{ d.band_means }}</div>
+      <div class="foot" style="margin-top:8px"><b>Next band</b> — {{ d.next_band }}</div>
+    </div>
+
+    {% if open_nodes %}
+    <h2 class="group" style="margin-top:24px">OPEN NOW</h2>
+    <div class="card" style="cursor:default">
+      {% for c in open_nodes %}
+      <div class="nrow">
+        <span class="nb">{{ c.band or '·' }}</span>
+        <span class="nn">{{ c.name }}</span>
+        <span class="nc">{{ c.can }}</span>
+      </div>
+      {% endfor %}
+      <div class="foot" style="margin-top:8px"><a href="/roadmap">the whole map →</a></div>
+    </div>
+    {% endif %}
+
+    <h2 class="group" style="margin-top:24px">HOW THIS IS CALIBRATED</h2>
+    <div class="card" style="cursor:default">
+      <div class="kv"><span class="k">~1,000 h here</span><span>{{ d.thousand }}</span></div>
+      <div class="kv"><span class="k">Field depth</span><span>≈ {{ '{:,}'.format(d.field_hours) }} h to band A · you're at ~{{ d.at_hours }} h ({{ d.pct_of_field }}%)</span></div>
+      <div class="kv"><span class="k">Anchored to</span><span>{{ d.anchor }}</span></div>
+      {% if d.source %}<div class="kv"><span class="k">Reads from</span><span>{{ d.source }}</span></div>{% endif %}
+      {% if d.note %}<div class="kv"><span class="k">Note</span><span><i>{{ d.note }}</i></span></div>{% endif %}
+      <div class="foot" style="margin-top:8px">
+        Hours describe how deep the field is. They are never the score — what moves a band is
+        demonstrated capability.
+      </div>
+    </div>
+
+  </main>
+  <footer>Phase 1 · served locally over Tailscale</footer>
+</body>
+</html>

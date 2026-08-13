@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Braver Cheatsheets</title>
+  <link rel="stylesheet" href="{{ asset('/static/style.css') }}">
+  <link rel="stylesheet" href="{{ asset('/static/cheats.css') }}">
+</head>
+<body class="cheats">
+  <header class="topbar">
+    <h1>Braver Cheatsheets</h1>
+    <span class="today"><a href="/" class="backlink">← dashboard</a></span>
+  </header>
+
+  <main class="cheats-index">
+    <p class="tagline">Everything worth keeping at hand, chapter by chapter. Sheets marked
+    <span class="badge b-ahead">ahead</span> are previews — they get refined when you get there.</p>
+    <p style="margin:0 0 16px"><a href="/cheats/wall" style="display:inline-block;padding:8px 16px;border-radius:8px;background:var(--accent);color:#1a1200;font-weight:700;text-decoration:none">Study Wall — print &amp; tape</a></p>
+
+    {% for b in books %}
+    <section>
+      <h2 class="group">{{ b.book_title }}</h2>
+      {% for p in b.parts %}
+        {% if p.part %}<h3 class="part">{{ p.part }}</h3>{% endif %}
+        <div class="sheet-grid">
+          {% for s in p.sheets %}
+          <a class="sheet-card {{ s.status }}" href="/cheats/{{ s.slug }}">
+            <span class="sheet-title">{{ s.title }}</span>
+            <span class="badge b-{{ s.status }}">{{ s.status }}</span>
+          </a>
+          {% endfor %}
+        </div>
+      {% endfor %}
+    </section>
+    {% endfor %}
+  </main>
+
+  <footer>the second dashboard · formulas &amp; intuition, no tracking</footer>
+</body>
+</html>

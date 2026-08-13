@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Study Wall · print & tape</title>
+  <link rel="stylesheet" href="{{ asset('/static/style.css') }}">
+  <link rel="stylesheet" href="{{ asset('/static/katex/katex.min.css') }}">
+  <link rel="stylesheet" href="{{ asset('/static/cheats.css') }}">
+  <style>
+    .wall-intro{max-width:780px;margin:0 auto;padding:6px 22px 4px;color:var(--muted);font-size:14px}
+    .printbtn{display:inline-block;margin:8px 0;padding:8px 18px;border-radius:10px;background:var(--accent);
+      color:#1a1200;font-weight:700;border:none;cursor:pointer;font-size:14px}
+    .wall-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px;
+      max-width:1100px;margin:8px auto;padding:0 18px 60px}
+    .wcard{border:2px solid var(--line);border-radius:14px;padding:18px 18px 16px;background:var(--card);
+      break-inside:avoid;display:flex;flex-direction:column;gap:10px;min-height:190px}
+    .wcard .wtag{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+    .wcard h3{font-size:18px;margin:0}
+    .wcard .wtex{font-size:1.25rem;line-height:1.7;margin:2px 0;overflow-x:auto}
+    .wcard .wgist{font-size:13.5px;line-height:1.5;color:var(--ink);margin-top:auto;
+      border-top:1px solid var(--line);padding-top:9px}
+    .katex-display{margin:.3em 0}
+
+    @media print{
+      @page{size:A4;margin:12mm}
+      body.cheats{background:#fff;color:#000}
+      .topbar,.wall-intro,.printbtn,footer{display:none}
+      .wall-grid{grid-template-columns:repeat(2,1fr);gap:8mm;max-width:none;padding:0}
+      .wcard{border:1.5px solid #000;background:#fff;min-height:0;page-break-inside:avoid}
+      .wcard .wtag{color:#000}
+      .wcard .wgist{color:#000;border-top-color:#000}
+    }
+  </style>
+</head>
+<body class="cheats">
+  <header class="topbar sheet-topbar">
+    <h1><a href="/cheats" class="backlink">📐</a> 🧱 Study Wall</h1>
+    <span class="today"><a href="/cheats" class="backlink">← cheatsheets</a></span>
+  </header>
+
+  <div class="wall-intro">
+    Formula + one-line intuition, condensed to tape on the wall and reread daily.
+    <strong>Hit print</strong> → 2 cards per A4 → cut along the borders → Malerband on the wall.
+    Grows as you finish chapters.
+    <div><button class="printbtn" onclick="window.print()">🖨 Print the wall</button></div>
+  </div>
+
+  <div class="wall-grid">
+    {% for c in cards %}
+    <div class="wcard">
+      <span class="wtag">{{ c.tag }}</span>
+      <h3>{{ c.title }}</h3>
+      <div class="wtex">{% for t in c.tex %}\[{{ t }}\]{% endfor %}</div>
+      <div class="wgist">{{ c.gist }}</div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <footer><a href="/cheats" class="backlink">all cheatsheets</a></footer>
+
+  <script src="{{ asset('/static/katex/katex.min.js') }}"></script>
+  <script src="{{ asset('/static/katex/auto-render.min.js') }}"></script>
+  <script>
+    renderMathInElement(document.body, {
+      delimiters: [{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}],
+      throwOnError:false, ignoredTags:['script','style','textarea','input']
+    });
+  </script>
+</body>
+</html>

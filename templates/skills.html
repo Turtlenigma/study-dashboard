@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Skills · Dashboard</title>
+  <link rel="stylesheet" href="{{ asset('/static/style.css') }}">
+  <style>
+  /* Local names, one global palette. No local --ink: redefining a token in terms
+     of itself is a cycle, and the emblem should inherit the page's ink anyway.
+     The light-mode branch that used to sit here rendered for nobody. */
+  .em{ --faint:var(--line); --ghost:var(--line);
+       --fill:var(--accent); --fill-soft:var(--accent-wash); --mute:var(--muted) }
+
+  .emwrap svg{ width:100%; height:auto; max-width:560px; display:block; margin:0 auto }
+  /* viewBox units, scaled by rendered-width/500 — on a 358px phone main the
+     scale is 0.716, so these render 12.2 / 14.3 / 10.7px (vtiny is a caption
+     on a chart, allowed under the floor nothing else may cross). */
+  .vname{ font:600 17px system-ui,sans-serif; fill:var(--ink) }
+  .vband{ font:700 20px system-ui,sans-serif; fill:var(--fill) }
+  .vtiny{ font:500 15px system-ui,sans-serif; fill:var(--mute) }
+
+  .row{ display:flex; align-items:center; gap:8px; padding:16px 8px;
+        border-top:1px solid var(--line); text-decoration:none; color:inherit }
+  .row:hover{ background:rgba(127,127,127,.06) }
+  .r-name{ min-width:96px; font-weight:600 }
+  .r-band{ font:700 14px system-ui; color:var(--good); min-width:16px }
+  .r-bar{ flex:0 0 84px; height:7px; background:var(--faint); overflow:hidden }
+  .r-bar i{ display:block; height:100%; background:var(--fill) }
+  .r-at{ min-width:104px; font-size:12px; opacity:.7; font-variant-numeric:tabular-nums }
+  .r-next{ flex:1; font-size:12px }
+  .r-go{ opacity:.35; font-size:14px }
+  @media (max-width:560px){
+    .row{ flex-wrap:wrap; gap:8px }
+    .r-next{ flex:0 0 100%; order:9; opacity:.85 }
+    .r-at{ min-width:0 }
+  }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <h1><a href="/" style="color:inherit;text-decoration:none">←</a> &nbsp; Skills</h1>
+    <span class="today">{{ today }}</span>
+  </header>
+  <main class="em">
+
+    <div class="card" style="cursor:default;padding-bottom:8px">
+      <div class="emwrap">
+        {% set R = 190 %}{% set cx = 250 %}{% set cy = 218 %}{% set BR = R * 0.62 %}
+        <svg viewBox="0 0 500 430" role="img"
+             aria-label="{% for d in em.domains %}{{ d.name }} band {{ d.band or 'none' }}, {{ (d.frac*100)|round|int }} percent through it{{ '; ' if not loop.last }}{% endfor %}">
+          {% for i in range(6) %}
+            <line x1="{{ cx }}" y1="{{ cy }}" x2="{{ spoke(i, R, cx, cy)[0] }}"
+                  y2="{{ spoke(i, R, cx, cy)[1] }}" stroke="var(--faint)" stroke-width="1"/>
+          {% endfor %}
+          <!-- the far edge: the whole field, drawn but unlabelled. It is here so the
+               shape has somewhere to grow into, not to be read off. -->
+          <polygon points="{{ pts(R, cx, cy) }}" fill="none" stroke="var(--ghost)"
+                   stroke-width="1" stroke-dasharray="2 6"/>
+          <!-- the only ring that carries a meaning -->
+          <polygon points="{{ pts(BR, cx, cy) }}" fill="none" stroke="var(--fill)"
+                   stroke-width="1" stroke-opacity="0.4"/>
+          <polygon points="{% for d in em.domains %}{{ spoke(loop.index0, d.frac * BR, cx, cy)|join(',') }} {% endfor %}"
+                   fill="var(--fill-soft)" stroke="var(--fill)" stroke-width="2.5"
+                   stroke-linejoin="round"/>
+          {% for d in em.domains %}
+            {% set p = spoke(loop.index0, d.frac * BR, cx, cy) %}
+            <circle cx="{{ p[0] }}" cy="{{ p[1] }}" r="4"
+                    fill="{{ 'var(--fill)' if d.frac else 'none' }}" stroke="var(--fill)" stroke-width="2"/>
+          {% endfor %}
+          {% for d in em.domains %}
+            {% set p = spoke(loop.index0, R + 34, cx, cy) %}
+            <text x="{{ p[0] }}" y="{{ p[1] - 4 }}" class="vname" text-anchor="middle">{{ d.name }}</text>
+            <text x="{{ p[0] }}" y="{{ p[1] + 17 }}" class="vband" text-anchor="middle">{{ d.band or '—' }}</text>
+          {% endfor %}
+          <text x="{{ cx }}" y="{{ cy - BR - 7 }}" class="vtiny" text-anchor="middle">band E complete</text>
+        </svg>
+      </div>
+      <div class="foot" style="margin-top:8px;text-align:center">
+        Six domains, all in band <b>E</b>. The inner ring is E complete; the dotted edge is the whole field.
+      </div>
+    </div>
+
+    <div class="card" style="cursor:default;margin-top:16px;padding-top:8px">
+      {% for d in em.domains %}
+      <a class="row" href="/skills/{{ d.id }}">
+        <span class="r-name">{{ d.name }}</span>
+        <span class="r-band">{{ d.band or '—' }}</span>
+        <span class="r-bar"><i style="width:{{ (d.frac * 100) | round | int }}%"></i></span>
+        <span class="r-at">{{ d.where }}</span>
+        <span class="r-next">{% if d.next %}<b>{{ d.next.name }}</b>{% else %}<span style="opacity:.5">—</span>{% endif %}</span>
+        <span class="r-go">›</span>
+      </a>
+      {% endfor %}
+      <div class="foot" style="margin-top:8px">
+        Bold is what to do next — the nearest thing with nothing standing in front of it.
+        Tap a row for the detail. <a href="/roadmap">All {{ open_total }} open →</a>
+      </div>
+    </div>
+
+  </main>
+  <footer>Phase 1 · served locally over Tailscale</footer>
+</body>
+</html>

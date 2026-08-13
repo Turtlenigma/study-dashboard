@@ -1,0 +1,88 @@
+{# Skills — the six-domain panel. The hexagon plots ONE variable (D2): position
+   on the owner's band ladder, rung_pos = (band_index + frac) / 5. Monotone —
+   promotion moves a spoke outward, never inward. The rows are the legend
+   (row i is spoke i, both iterate em.domains clockwise from twelve o'clock);
+   the SVG carries no type at all. #}
+<div class="skx card">
+  {# The card IS the link (owner): the caption and the "all N open" foot are
+     gone, and a stretched link under the rows carries the whole surface to
+     /skills. The rows sit above it and keep their per-domain links. #}
+  <a class="skstretch" href="/skills" aria-label="Skills — all domains and the field map"></a>
+  <div class="card-head">
+    <span class="name">Skills</span>
+    <span class="head-meta">{{ em.domains|length }} domains</span>
+  </div>
+  <div class="skgrid">
+
+    <div class="skemb">
+      {# Owner's instruction (2026-08-06, mid-Phase-6): the vertex NAMES return —
+         "at least I'd know which domain is strongest and don't have to infer
+         it." The band letters stay deleted; the rows carry those. The viewBox
+         regains its label margin, and the mark renders at 240px on both
+         mediums so 17 units = 12px — the repair-pass arithmetic. #}
+      {# Label geometry (owner-approved 2026-08-06): names centred on their
+         vertex rays, pushed out by 12 + 0.433·width so the near text edge —
+         not the anchor — keeps constant clearance; cx sits 6 left of centre
+         because the longest name lives on the right diagonals. #}
+      {% set R = 96 %}{% set cx = 166 %}{% set cy = 152 %}
+      <svg viewBox="0 0 344 340" role="img"
+           aria-label="Band-ladder positions — {% for d in em.domains %}{{ d.name }}: band {{ d.band or 'none' }}, {{ (d.rung_pos * 100)|round|int }} percent of the ladder{{ '; ' if not loop.last }}{% endfor %}">
+        {% for i in range(6) %}
+          <line x1="{{ cx }}" y1="{{ cy }}" x2="{{ spoke(i, R, cx, cy)[0] }}"
+                y2="{{ spoke(i, R, cx, cy)[1] }}" stroke="var(--line)" stroke-width="1"/>
+        {% endfor %}
+        {# The inner rung rings: the band boundaries, the same letters the rows
+           print. The outer ring is the top band — the named ceiling, reachable,
+           data-bearing. Ring count follows the ladder (six bands E→S live), so
+           a ladder change never silently mis-rings the chart. #}
+        {% set nb = em.bands|length %}
+        {% for k in range(1, nb) %}
+        <polygon points="{{ pts(R * k / nb, cx, cy) }}" fill="none"
+                 stroke="var(--muted)" stroke-width="1" stroke-opacity="0.12"/>
+        {% endfor %}
+        <polygon points="{{ pts(R, cx, cy) }}" fill="none"
+                 stroke="var(--muted)" stroke-width="1" stroke-opacity="0.35"/>
+        <polygon points="{% for d in em.domains %}{{ spoke(loop.index0, d.rung_pos * R, cx, cy)|join(',') }} {% endfor %}"
+                 fill="var(--accent)" fill-opacity="0.16" stroke="var(--accent)"
+                 stroke-width="2" stroke-linejoin="round"/>
+        {# Owner (2026-08-06): the domain colours live on the hexagon too — each
+           vertex dot and name wears its --d-* colour, so the mark doubles as
+           the legend for the week chart's coloured time. The polygon itself
+           stays accent: it is the composite, not any one domain. Domain ids
+           and token names coincide by construction. #}
+        {% for d in em.domains %}
+          {% set p = spoke(loop.index0, d.rung_pos * R, cx, cy) %}
+          <circle cx="{{ p[0] }}" cy="{{ p[1] }}" r="3"
+                  fill="{{ 'var(--d-%s)'|format(d.id) if d.rung_pos else 'none' }}" stroke="var(--d-{{ d.id }})" stroke-width="2"/>
+        {% endfor %}
+        {# Uniform clearance (owner): each label is centred ON its vertex's ray,
+           pushed out by 12 + 0.433·(its own estimated width), so the near text
+           EDGE — not the anchor point — keeps one constant gap to the shape.
+           Top and bottom need only vertical clearance. #}
+        {% for d in em.domains %}
+          {% set i = loop.index0 %}
+          {% set w = d.name|length * 9 %}
+          {% if i == 0 %}{% set t = 14 %}{% set dy = -4 %}
+          {% elif i == 3 %}{% set t = 14 %}{% set dy = 16 %}
+          {% else %}{% set t = 12 + (0.433 * w)|round(1) %}{% set dy = 6 %}
+          {% endif %}
+          {% set p = spoke(i, R + t, cx, cy) %}
+          <text x="{{ p[0] }}" y="{{ p[1] + dy }}" class="sknm" fill="var(--d-{{ d.id }})" text-anchor="middle">{{ d.name }}</text>
+        {% endfor %}
+      </svg>
+    </div>
+
+    <div class="skrows">
+      {% for d in em.domains %}
+      <a class="skrow" href="/skills/{{ d.id }}"
+         title="{{ d.name }} — band {{ d.band }}, {{ d.where }}{% if d.next %} · next: {{ d.next.name }}{% endif %}">
+        <span class="skr-n">{{ d.name }}</span>
+        <span class="skr-b">{{ d.band or '—' }}</span>
+        <span class="skr-bar"><i style="width:{{ (d.frac * 100) | round | int }}%"></i></span>
+        <span class="skr-at">{% if d.id == 'physical' and body_meta %}{{ body_meta }}{% else %}{{ d.where }}{% endif %}</span>
+      </a>
+      {% endfor %}
+    </div>
+
+  </div>
+</div>

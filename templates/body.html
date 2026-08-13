@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Weight loss · Personal Dashboard</title>
+  <link rel="stylesheet" href="{{ asset('/static/style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <h1><a href="/" style="text-decoration:none;color:inherit">Personal Dashboard</a> <span style="opacity:.5">· Weight loss</span></h1>
+    <span class="today"><a href="/" style="text-decoration:none">← home</a> · {{ today }}</span>
+  </header>
+
+  <main>
+    {% include "_bodycomp.html" %}
+  </main>
+</body>
+</html>

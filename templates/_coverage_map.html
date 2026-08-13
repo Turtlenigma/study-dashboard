@@ -1,0 +1,30 @@
+<div id="coverage-section">
+{% for g in coverage_map %}
+  <div class="covgroup">
+    <div class="covname">{{ g.name }}</div>
+    <div class="covcells">
+      {% for c in g.cells %}
+      <span class="cell {{ c.status }}{{ ' unexamined' if c.evidence == 'unexamined' }}{{ ' shaky' if c.evidence == 'shaky' }}"
+            style="cursor:pointer"
+            title="{{ c.key }}{% if c.evidence == 'confirmed' %} — exam-confirmed: {{ c.n }} exam questions at {{ (c.acc * 100) | round | int }}%{% elif c.evidence == 'shaky' %} — exams have sampled this: {{ c.n }} questions at {{ (c.acc * 100) | round | int }}%, below the 75% bar{% elif c.evidence == 'unexamined' %} — studied, but no exam has covered it yet{% endif %}"
+            hx-post="/track/{{ t.id }}/chapter/{{ c.idx }}/toggle"
+            hx-target="#coverage-section"
+            hx-swap="outerHTML">{{ c.label }}</span>
+      {% endfor %}
+    </div>
+  </div>
+{% endfor %}
+<div class="covlegend">
+  <span class="cell done">exam-confirmed</span><span class="cell done shaky">shaky in exams</span><span class="cell done unexamined">not examined yet</span><span class="cell active">active</span><span class="cell todo">to come</span>
+</div>
+{% set cells = coverage_map | map(attribute='cells') | sum(start=[]) %}
+{% set shaky = cells | selectattr('evidence', 'equalto', 'shaky') | list %}
+{% set unexamined = cells | selectattr('evidence', 'equalto', 'unexamined') | list %}
+{% if shaky or unexamined %}
+<div class="foot" style="margin-top:8px">
+  <b>Exam coverage</b> — only what the biweekly exams have asked.
+  {% if shaky %}<br>Below the 75% bar: {% for c in shaky %}<b>{{ c.label }}</b> ({{ c.n }} q, {{ (c.acc * 100) | round | int }}%){{ ', ' if not loop.last }}{% endfor %} — worth re-testing.{% endif %}
+  {% if unexamined %}<br>Finished but never examined: {% for c in unexamined %}<b>{{ c.label }}</b>{{ ', ' if not loop.last }}{% endfor %}{% endif %}
+</div>
+{% endif %}
+</div>

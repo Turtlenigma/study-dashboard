@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Roadmap · Dashboard</title>
+  <link rel="stylesheet" href="{{ asset('/static/style.css') }}">
+  <style>
+  /* Local names, one global palette. The light-mode branch that used to sit here
+     was a second theme nobody renders — the dashboard is dark-only. */
+  .rm{ --rm-ink:var(--ink); --rm-faint:var(--line); --rm-open:var(--accent);
+       --rm-done:var(--accent); --rm-mute:var(--muted); }
+
+  .nrow{ display:flex; gap:8px; align-items:baseline; padding:8px 0; border-top:1px solid var(--line) }
+  .nband{ font:700 12px system-ui; min-width:16px; color:var(--rm-mute) }
+  .nband.C,.nband.B,.nband.A{ color:var(--rm-open) }
+  .ndom{ min-width:82px; font-size:12px; text-transform:uppercase; letter-spacing:.04em; opacity:.65 }
+  .nname{ font-weight:600; min-width:190px }
+  .ncan{ flex:1; font-size:12px; opacity:.8 }
+  /* Inline in a sentence, so it takes horizontal padding only — 8px of vertical
+     padding on a tag sitting mid-paragraph pushes the line height around. */
+  .tag2{ font-size:12px; padding:0 8px; border-radius:8px; background:var(--rm-faint) }
+
+  .rmap{ display:flex; flex-wrap:wrap; gap:8px; margin:8px 0 8px }
+  .rcell{ width:22px; height:22px; border-radius:8px; border:1px solid var(--rm-faint);
+          display:inline-block; cursor:default }
+  .rcell.done{ background:var(--rm-done); border-color:var(--rm-done) }
+  .rcell.open{ border-color:var(--rm-open); border-width:2px }
+  .rkey{ margin-top:8px }
+  .rkeys{ display:flex; flex-wrap:wrap; gap:8px 16px; margin:8px 0 8px }
+  .rkeys > span{ display:flex; align-items:center; gap:8px }
+  .rgroup{ margin-top:8px }
+  .rgname{ font-size:12px; text-transform:uppercase; letter-spacing:.05em; opacity:.6 }
+  /* A 190px name column plus band and domain leaves the "can do" text ~14px on
+     a phone — a vertical strip of one-letter lines. Below the tablet breakpoint
+     the row wraps and the description gets the full width. */
+  @media (max-width:719px){
+    .nrow{ flex-wrap:wrap }
+    .nname{ min-width:0; flex:1 1 auto }
+    .ncan{ flex:1 1 100% }
+  }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <h1><a href="/skills" style="color:inherit;text-decoration:none">←</a> &nbsp; Roadmap</h1>
+    <span class="today">{{ today }}</span>
+  </header>
+  <main class="rm">
+
+    <h2 class="group">OPEN NOW <span style="font-weight:400;text-transform:none">· nothing standing in front of these</span></h2>
+    <div class="card" style="cursor:default">
+      {% for c in front %}
+      <div class="nrow">
+        <span class="nband {{ c.band }}">{{ c.band or '·' }}</span>
+        <span class="ndom">{{ c.domain }}</span>
+        <span class="nname">{{ c.name }}</span>
+        <span class="ncan">{{ c.can }}
+          {% if c.extras.graded %} <span class="tag2">auto-graded</span>{% endif %}
+          {% if c.extras.equipment %} <span class="tag2">{{ c.extras.equipment }}</span>{% endif %}
+          {% if c.extras.verify %} <span class="tag2">verifiable</span>{% endif %}
+          {% if c.extras.calendar_gated %} <span class="tag2">needs a season</span>{% endif %}
+        </span>
+      </div>
+      {% endfor %}
+      <div class="foot" style="margin-top:8px">
+        Sorted by <b>depth first</b>, not by what's easiest — a C-band node with no prerequisites is
+        more interesting than the obvious next E. Several of these sit outside the sequence you'd
+        otherwise walk: version control needs no C++, the electronics design nodes need no circuit
+        knowledge, and Stochastik needs nothing at all.
+      </div>
+    </div>
+
+    <h2 class="group" style="margin-top:24px">THE WHOLE FIELD</h2>
+    {# The key has to lead the map. Below 288 unlabelled squares it explains nothing
+       to the person already scrolling past them wondering what they are. #}
+    <div class="card rkey" style="cursor:default">
+      <div class="foot" style="margin:0">
+        <b>Every square is one capability</b>, about two study sessions. Hover one for its name.
+        <div class="rkeys">
+          <span><span class="rcell done"></span> done</span>
+          <span><span class="rcell open"></span> open now — nothing standing in front of it</span>
+          <span><span class="rcell"></span> further out — hover says what comes first</span>
+        </div>
+      </div>
+    </div>
+    {% for r in domains %}
+    <div class="card rgroup" style="cursor:default">
+      <div class="card-head">
+        <span class="name">{{ r.domain | capitalize }}</span>
+        <span class="pchip">{{ r.counts.done }} of {{ r.total }} · {{ r.counts.open }} open</span>
+      </div>
+      {% for reg in r.regions %}
+      <div style="margin-top:8px">
+        <div class="rgname">{{ reg.name }}{% if reg.band %} · {{ reg.band }}{% endif %}</div>
+        <div class="rmap">
+          {% for c in reg.cells %}
+          <span class="rcell {{ c.state }}"
+                title="{{ c.name }} — {{ c.can }}{% if c.state == 'ahead' %} (after: {{ c.unmet | join(', ') }}){% endif %}"></span>
+          {% endfor %}
+        </div>
+      </div>
+      {% endfor %}
+      <div class="foot" style="margin-top:8px">{{ r.note[:260] }}</div>
+    </div>
+    {% endfor %}
+
+  </main>
+  <footer>Phase 1 · served locally over Tailscale</footer>
+</body>
+</html>

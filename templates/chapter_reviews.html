@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ t.name }} · chapter reviews</title>
+  <link rel="stylesheet" href="{{ asset('/static/style.css') }}">
+  <script src="{{ asset('/static/htmx.min.js') }}"></script>
+</head>
+<body>
+  <header class="topbar">
+    <h1><a href="/track/{{ t.id }}" style="color:inherit;text-decoration:none">←</a> &nbsp; Chapter reviews</h1>
+    <span class="today">{{ today }}</span>
+  </header>
+
+  <main>
+    <p class="subtitle" style="margin:8px 8px 16px">
+      Per-chapter review tests you can take <strong>any time, as often as you like</strong>.
+      Each take is freshly generated and scoped to just that chapter. Purely formative —
+      it never moves your weak-topic flags or the learning curve (only the weekly exam does).
+    </p>
+
+    {% if not chapters %}
+      <p class="foot">No studied chapters yet — finish reading some sections and they'll appear here.</p>
+    {% else %}
+      {% for c in chapters %}
+      <a class="card" style="display:block;margin-bottom:8px;text-decoration:none;color:inherit"
+         href="/track/{{ t.id }}/chapter-review/{{ c.chapter }}">
+        <div class="card-head"><span class="name">{{ c.name }}</span></div>
+        <div class="foot" style="margin-top:8px">
+          {{ c.n_sections }} section{{ 's' if c.n_sections != 1 else '' }} in scope · {{ c.n_ex }} source exercises
+          {% if c.has_set %}· <span style="color:var(--accent)">set ready</span>{% else %}· generates on open{% endif %}
+        </div>
+      </a>
+      {% endfor %}
+    {% endif %}
+  </main>
+
+  <footer>Phase 1 · served locally over Tailscale</footer>
+</body>
+</html>

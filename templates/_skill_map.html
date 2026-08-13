@@ -1,0 +1,32 @@
+<div id="skill-section">
+{% for g in skill_map %}
+  <div class="covgroup">
+    <div class="covname">{{ g.name }}</div>
+    <div class="covcells">
+      {% for c in g.cells %}
+      <span class="cell {{ 'done' if c.done else 'todo' }}"
+            style="cursor:pointer"
+            title="{{ c.name }} · {{ c.xp }} XP{% if c.teaches %} — {{ c.teaches }}{% endif %}{% if c.hive %} · feeds the Smart Beehive{% endif %}"
+            hx-post="/track/{{ t.id }}/chapter/{{ c.idx }}/toggle"
+            hx-target="#skill-section"
+            hx-swap="outerHTML">{{ c.label }}{% if c.hive %}<sup></sup>{% endif %}</span>
+      {% endfor %}
+    </div>
+  </div>
+{% endfor %}
+<div class="covlegend">
+  <span class="cell done">done</span><span class="cell todo">todo</span>
+  <span class="foot" style="margin:0">feeds the Smart Beehive · tap to toggle · hover for what it teaches</span>
+</div>
+{% if skill_next %}
+<div class="foot" style="margin-top:8px">
+  <b>Next · {{ skill_next.name }}</b>{% if skill_next.teaches %} — {{ skill_next.teaches }}{% endif %}
+</div>
+{% endif %}
+{% for m in skill_ms %}
+<div class="mstone{{ ' unlocked' if m.unlocked }}">
+  {% if m.unlocked %}🔓 <b>{{ m.label }}</b> — unlocked. {{ m.then }}
+  {% else %}🔒 <b>{{ m.label }}</b> · {{ m.done }}/{{ m.at }} projects — {{ m.desc }}{% endif %}
+</div>
+{% endfor %}
+</div>

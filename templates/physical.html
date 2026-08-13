@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Physical test · Dashboard</title>
+  <link rel="stylesheet" href="{{ asset('/static/style.css') }}">
+  <style>
+  .caprow{ display:flex; gap:8px; align-items:baseline; padding:8px 0; border-top:1px solid var(--line) }
+  .capname{ min-width:170px; font-weight:600 }
+  .capval{ min-width:96px; font-variant-numeric:tabular-nums }
+  .capband{ min-width:26px; font-weight:700; color:var(--good) }
+  .capband.none{ color:var(--muted); font-weight:400 }
+  .due{ color:var(--muted) }
+  .testform input[type=number]{ width:92px }
+  .testform label{ display:flex; gap:8px; align-items:center; padding:8px 0;
+    border-bottom:1px solid var(--line); font-size:12px }
+  .testform label span.l{ flex:1 }
+  .hint{ font-size:12px; opacity:.6; display:block }
+  .caprow.off{ opacity:.5 }
+  .capnums{ display:block; font-size:12px; color:var(--accent); font-variant-numeric:tabular-nums }
+
+  /* The two questions this page exists to answer: where in the population, and
+     how far up what a human can do. Both go above the per-capacity rows. */
+  .standing{ display:flex; flex-wrap:wrap; gap:8px; margin:8px 0 16px }
+  .standing > div{ flex:1 1 150px; min-width:0; background:rgba(127,127,127,.07);
+                   border:1px solid var(--line); border-radius:8px; padding:8px 16px }
+  .standing b{ display:block; font-size:24px; line-height:32px; font-variant-numeric:tabular-nums }
+  .standing span{ display:block; font-size:12px; color:var(--muted); margin-top:8px }
+  .st-band b{ color:var(--good) }
+  .st-band{ background:var(--accent-wash) !important; border-color:var(--accent-line) !important }
+
+  .ladder{ margin:0 0 16px; border:1px solid var(--line); border-radius:8px; overflow:hidden }
+  .lrung{ display:flex; gap:8px; padding:8px 8px; font-size:12px; border-top:1px solid var(--line) }
+  .lrung:first-child{ border-top:none }
+  .lrung b{ min-width:15px; color:var(--muted) }
+  .lrung span{ color:var(--muted); min-width:0 }
+  .lrung.at{ background:var(--accent-wash) }
+  .lrung.at b{ color:var(--good) }
+  .lrung.at span{ color:var(--ink) }
+  @media (max-width:620px){
+    .caprow{ flex-wrap:wrap }
+    .capname{ min-width:0; flex:1 1 100% }
+  }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <h1><a href="/skills" style="color:inherit;text-decoration:none">←</a> &nbsp; Physical test</h1>
+    <span class="today">{{ today }}</span>
+  </header>
+  <main>
+
+    <div class="card" style="cursor:default">
+      {% set nest = p.capacities | selectattr('estimated') | list | length %}
+      <div class="card-head"><span class="name">Where you stand</span>
+        <span class="pchip">{{ p.measured - nest }}/{{ p.total }} measured{% if nest %} · {{ nest }} estimated{% endif %}</span></div>
+
+      {% if p.band %}
+      <div class="standing">
+        <div class="st-band">
+          <b>{{ p.band }}</b>
+          <span>{{ (p.band_progress * 100) | round | int }}% through the band</span>
+        </div>
+        {% if p.percentile is not none %}
+        <div class="st-n"><b>{{ p.percentile | round | int }}<sup>th</sup></b>
+          <span>percentile, adult men (median axis)</span></div>
+        {% endif %}
+        {% if p.potential is not none %}
+        <div class="st-n"><b>{{ p.potential | round | int }}%</b>
+          <span>of human potential (median axis)</span></div>
+        {% endif %}
+        {% if p.weakest %}
+        <div class="st-n"><b style="font-size:14px">{{ p.weakest }}</b>
+          <span>the weak link holding the band</span></div>
+        {% endif %}
+      </div>
+      <div class="ladder">
+        {% for b, meaning in bands.items() %}
+        <div class="lrung {{ 'at' if b == p.band }}"><b>{{ b }}</b><span>{{ meaning }}</span></div>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      {% for c in p.capacities %}
+      <div class="caprow{{ ' off' if not c.available }}">
+        <span class="capname">{{ c.name }}</span>
+        <span class="capval">
+          {% if c.never %}<span style="opacity:.5">—</span>
+          {% else %}<b>{{ c.value }}</b> {{ c.unit }}{% if c.ratio %} <span style="opacity:.6">({{ c.ratio }}× bw)</span>{% endif %}{% endif %}
+        </span>
+        <span class="capband {{ 'none' if not c.band }}">{{ c.band or '—' }}</span>
+        <span class="foot" style="margin:0;flex:1">
+          {% if c.estimated %}<span style="color:var(--muted)">estimated, not measured</span> — {{ c.estimate_basis }}
+          {% elif not c.available %}<span style="opacity:.7">deferred — {{ c.unavailable_reason }}</span>
+          {% elif c.never %}never measured · {{ c.cadence }}
+          {% elif c.stale %}<span class="due">{{ c.age_days }}d old — due a re-test</span> · {{ c.cadence }}
+          {% else %}measured {{ c.age_days }}d ago · {{ c.cadence }}{% endif %}
+          {% if c.auto %} · automatic from the scale{% endif %}
+          {% if c.from_reps %} · e1RM from {{ c.from_reps }} reps{% endif %}
+          {% if c.percentile is not none or c.potential is not none %}
+          <span class="capnums">
+            {% if c.percentile is not none %}{{ c.percentile }}<sup>th</sup> pct{% endif %}
+            {% if c.percentile is not none and c.potential is not none %} · {% endif %}
+            {% if c.potential is not none %}{{ c.potential }}% of potential{% endif %}
+          </span>
+          {% endif %}
+          <span class="hint">{{ c.reference_class }}</span>
+        </span>
+      </div>
+      {% endfor %}
+      <div class="foot" style="margin-top:8px">
+        A level moves only when you <b>measure</b> it. Aerobic readings go stale in 8 weeks,
+        strength in 6 months.
+        <br>Percentiles are interpolated from the norm tables named on each row. Body composition
+        shows none — bioimpedance is good for the trend, not for a rank.
+      </div>
+    </div>
+
+    <h2 class="group" style="margin-top:24px">LOG A TEST</h2>
+    <div class="card" style="cursor:default">
+      <form class="testform" method="post" action="/physical/log">
+        <label><span class="l">Date</span>
+          <input type="date" name="day" value="{{ iso_today }}"></label>
+        <label><span class="l">Bodyweight <span class="hint">needed to band the lifts</span></span>
+          <input type="number" step="0.1" name="bodyweight" value="{{ p.bodyweight or '' }}"> kg</label>
+        {% for c in p.capacities %}{% if not c.auto %}
+        <label><span class="l">{{ c.name }}
+            <span class="hint">{{ c.caveat[:120] }}</span></span>
+          <input type="number" step="{{ '0.5' if c.relative else '1' }}" name="{{ c.id }}"> {{ c.unit }}</label>
+        {% endif %}{% endfor %}
+        <label><span class="l">Note</span>
+          <input type="text" name="note" style="width:200px" placeholder="conditions, how it felt"></label>
+        <button class="btn-go" type="submit" style="margin-top:8px">Save test →</button>
+      </form>
+      <div class="foot" style="margin-top:8px">
+        Leave anything you didn't test blank — a session that only measured grip records only grip.
+        Nothing is overwritten, so a re-test that comes back lower is kept as information.
+      </div>
+    </div>
+
+    {% if p.due %}
+    <h2 class="group" style="margin-top:24px">DUE NOW</h2>
+    <div class="card" style="cursor:default">
+      <div class="foot" style="margin:0">
+        {% for c in p.due %}<b>{{ c.name }}</b>{% if not c.never %} ({{ c.age_days }}d){% endif %}{{ ', ' if not loop.last }}{% endfor %}.
+        <br>The whole battery is about 15 minutes, and it splits: grip, push-ups and pull-ups are one
+        gym slot; the Cooper run wants its own. Don't do max push-ups right before a 12-minute run —
+        it contaminates both.
+      </div>
+    </div>
+    {% endif %}
+
+    {# Mat time is a record, not a programme. No cadence, no target, no "you're
+       behind" — he goes when he goes, and the only useful thing is the tally. #}
+    <div class="card" style="cursor:default">
+      <div class="card-head"><span class="name">Mat time</span>
+        <span class="pchip">{{ mat.hours }}h{% if mat.disciplines %} · {{ mat.disciplines | join(', ') }}{% endif %}</span></div>
+      {% if mat.sessions %}
+      <div class="foot" style="margin:8px 0 8px">
+        {% for s in mat.sessions | reverse %}{% if loop.index <= 8 %}
+        <div>{{ s.day }} · <b>{{ s.discipline }}</b> · {{ s.hours }}h</div>
+        {% endif %}{% endfor %}
+      </div>
+      {% else %}
+      <div class="foot" style="margin:8px 0 8px">Nothing logged yet.</div>
+      {% endif %}
+      <form class="testform" method="post" action="/physical/mat">
+        <label><span class="l">Day</span><input type="date" name="day" value="{{ iso_today }}"></label>
+        <label><span class="l">Discipline</span>
+          <input type="text" name="discipline" list="disc" placeholder="Muay Thai" style="width:140px">
+          <datalist id="disc">
+            <option value="Muay Thai"><option value="BJJ"><option value="Wrestling"><option value="Climbing">
+          </datalist></label>
+        <label><span class="l">Hours</span><input type="number" step="0.5" name="hours" value="1"></label>
+        <button type="submit" style="margin-top:8px">Log it</button>
+      </form>
+      <div class="foot" style="margin-top:8px;opacity:.75">
+        No schedule and no target — this counts what happened, nothing else.
+      </div>
+    </div>
+
+  </main>
+  <footer>Phase 1 · served locally over Tailscale</footer>
+</body>
+</html>
